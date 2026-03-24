@@ -1,0 +1,3 @@
+src/Career AI/career_recommendation/data/datasets/
+src/Career AI/career_recommendation/data/data/models/
+*.joblib

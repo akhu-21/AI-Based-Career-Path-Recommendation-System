@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Career Path Recommendation</title>
+    {% load static %}
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+    <style>
+        body {
+            font-family:'Inter',sans-serif;
+        }
+        /* Navigation hover effect */
+        .navs:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+
+<!-- Navbar -->
+<header class="bg-blue-900 text-white sticky top-0 z-50 shadow-md">
+    <nav class="container mx-auto px-6 lg:px-12 flex items-center justify-between h-16" aria-label="Main">
+        <!-- Logo -->
+        <div class="flex items-center">
+            <div class="flex items-center space-x-2 mr-6">
+                <img src="https://placehold.co/40x40/FFFFFF/20B2AA?text=AI" alt="Career AI Logo" class="rounded-full">
+                <span class="text-xl font-bold">Career AI</span>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="hidden md:flex space-x-8 relative">
+                <div class="relative group">
+                    <div class="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg py-3 z-50 border shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible duration-200 space-y-1">
+                    </div>
+                </div>
+                <a href="{% url 'landing' %}" class="navs font-semibold transition">Home</a>
+                <a href="{% url 'after_landing' %}" class="navs font-semibold transition">Get Recommendation</a>
+                <a href="#" class="navs font-semibold transition">Career Roadmap</a>
+            </div>
+        </div>
+
+        <!-- Right Section -->
+        <div class="flex items-center space-x-4">
+            {% if request.user.is_authenticated %}
+                <div class="flex items-center space-x-3">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALYAAACUCAMAAAAJSiMLAAAAM1BMVEXMzMz////Pz8/Jycn9/P35+fnc3NzY2Nj29vbT09Pk5OTu7u7y8vLq6urh4eHn5+fBwcEilSLfAAAEWklEQVR4nO2ci27kKgxAAfMOIfP/X7uQbHfauZlMwATTqxxppaqrSkfIMS8bxm5ubm5ubm5ubm7wwO6PQwPMGb/M08bsTfrV6O7wcJO1iick31DWBje0OAhvZYa/ErSglnsDMBOz764253Zy1IZ7pJHe1f1CSruMJ/6IVil16K2UNWOFOMC8DuiB9fbf00ghDi4cCn95p3+TEWwQddD2jPU24ioOog3iODheMfmPyNVBnB7rDWWYSBBbm8P8seut6bVd+JBAdr0ZsbYIvNg6TZnEo/1Yyp0ztOkEdJ0156TzfGkSeWIJvcHXWnO+0Gm76sGmHO76yM5oqtWgOLWAekcgyiW4wSYbbkANdhpuGm2Bs+aS5KMEg9TmJFs0mLDaE4k2ImlvWAptp7DaiiBKQFcsWH8iY3drBhGv7Qm0EcuoLyiWU+hEwvl8a/+/tddTv1u7F78zSFjlUcN3JgJtfN4mmSXxk7vSBNoGv5Si2CcIvDbFJhi7lSTaTELEahN8kfmeCatNcy6F3ZVZmsNi7Nad6oy7/pg4o8huFFATpSe7v8HMOMrQ3d8gllMR6O5U68/lgyPUZrVTjnK0JRqVe5yZuLCkLkwk8WALoW3N5TV1Fc/qXWpNsoZ60Rbni2A2pCcvJtm8y7SXAayzN9MFs6X01HG9kitaxLkSr1zkZQm2vbuslTju5DQ/uSEi5MmZ8welh6uLBjfJ40IeOxtqyR0AxHzwaaogBq2GBtBL2B/wNNJjOv9FmOU/WSUshr5c8TNCLHNQGRvCeq009Eh/5wFrYoRB43mf5DtAQWgd6/z5+8xv7Z7c2j0Rv8k7Z+qcq4VOEB6YFZCMhdHR/9gUW++9EQO3wwln0qS+v/xb9HhrbZZXHUKHoy4FqUIcrTkL8sLv8z5Y+YFCHZiLeaBPnfIo7QZoumHZOqZP8PyJmvUjxEoOaf6xDe7HgAfNiBtYwIWT0fFNW6nZUQYKOK9q2m6UkpS7+HxoWX5MzNfGWxVp8jgIZCFMoDibh/Jz7Vcoemw9upwkxUrnHtt8AIWuOcoE0XPAxVT3Ke5498soYNCFO0+2Oq8OwQL4OvkX7x6bCXzVziuxw94t9/42iusvpIarowRKrpfOcvn1Khh028oeF088YNqGxz/UpXkQX2n51vvK4G5Qav6OC+f5Bj0r/b2xbZ2fuKZ5qEHl8zEXNTVfkvqu9oal8dy4Q/vih3VOv1q7fb2as7LNxuCQ5mHi37xy1Zi22QSc7aNtm4bJI+w/hdYcGRpa43vDT2u3fGsA5g4D/ZeGZaTljxnV0y4JwvHbc41p1iBc8wZTPc12DL5LEvlHo+Fec3ZH7TYdchD7pOwnTVZU0GmCfNLkSQroabzRQBvfqFdOxHvj2yLLafDeynVHI++x6E18g07lciR6PdXgGZIK8MHd4PGActB9+5jX3OrB7ilBd1yzPsE+JpRndgJt7B4nTTYk2thvcqHRxi5eZ5og+XRq/AfXFDRTej1/+AAAAABJRU5ErkJggg==" 
+                         alt="Profile" 
+                         class="rounded-full border-2 border-white w-9 h-9">
+                    <span class="font-medium">{{ request.user.get_full_name|default:request.user.username }}</span>
+                    <a href="{% url 'logout' %}" class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition">Logout</a>
+                </div>
+            {% else %}
+                <a href="{% url 'signup' %}" class="px-4 py-2 bg-blue-400 text-white font-semibold rounded-md hover:-translate-y-0.5 transition inline-block">
+                   Sign Up
+                </a>
+                <a href="{% url 'login' %}" class="px-4 py-2 bg-blue-400 text-white font-semibold rounded-md hover:-translate-y-0.5 transition inline-block">
+                   Log In
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+</header>
+
+<!-- Hero Section -->
+<section class="container mx-auto px-6 lg:px-12 py-16 md:py-24 text-center">
+
+    <h1 class="text-blue-600 text-4xl md:text-5xl font-bold mb-16">
+        Career Recommendation
+    </h1>
+
+    <div class="flex flex-col sm:flex-row gap-10 justify-center">
+
+        <!-- After 10th -->
+        <a href="{% url '10th' %}"
+           class="px-10 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow">
+            After 10th Standard
+        </a>
+
+        <!-- After 12th -->
+        <a href="{% url '12th' %}"
+           class="px-10 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow">
+            After PUC / 12th Standard
+        </a>
+
+        <!-- After Degree -->
+        <a href="{% url 'degree' %}"
+           class="px-10 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow">
+            After Degree Courses
+        </a>
+    </div>
+</section>
+
+
+
+</body>
+</html>

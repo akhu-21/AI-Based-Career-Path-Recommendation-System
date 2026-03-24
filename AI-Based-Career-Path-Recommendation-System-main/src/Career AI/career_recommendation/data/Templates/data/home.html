@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Career Path Recommendation</title>
+    {% load static %}
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    
+    <style>
+        body {
+            font-family:'Inter',sans-serif;
+        }
+        
+        /*navigation hovering*/
+        .navs:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="bg-blue-900 text-white sticky top-0">
+    <nav class="container mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16" aria-label="Main">
+        <div class="flex items-center">
+            <div class="flex items-center space-x-2 mr-6">
+                <img src="https://placehold.co/40x40/FFFFFF/20B2AA?text=AI" alt="Career AI Logo" class="rounded-full">
+                <span class="text-xl font-bold">Career AI</span>
+            </div>
+            <div class="hidden md:flex space-x-8 relative">
+                <a href="#" class="navs font-semibold transition">Career Roadmap</a>
+                <a href="#" class="navs font-semibold transition">AI Trends</a>
+                <a href="#" class="navs font-semibold transition">Job Alerts</a>
+                <a href="#" class="navs font-semibold transition">About Us</a>
+                <a href="#" class="navs font-semibold transition">Contact</a>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <a href="{% url 'signup' %}" 
+    class="px-4 py-2 bg-blue-400 text-white font-semibold rounded-md hover:-translate-y-0.5 transition inline-block">
+    Sign Up
+</a>
+
+<a href="{% url 'login' %}" 
+    class="px-4 py-2 bg-blue-400 text-white font-semibold rounded-md hover:-translate-y-0.5 transition inline-block">
+    Log In
+</a>
+
+        </div>
+    </nav>
+</header>
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center">
+    <div class="w-full max-w-4xl text-center p-16 rounded-xl shadow-lg bg-white">
+        <h6 class="text-6xl font-extrabold font-serif text-center">Dream Career</h6>
+        <p class="text-center mt-4 px-4">
+            Choosing the right career can be challenging in today’s fast-changing world. Our AI-driven system analyzes your skills, interests, and personality to suggest the most suitable career paths. Get personalized recommendations and make informed career decisions with ease.
+        </p>
+        <div class="mt-8 text-center">
+             <a href="{% url 'signup' %}" class="px-12 py-4 bg-indigo-500 text-white font-bold rounded-lg hover:bg-blue-600 transition-colors duration-200">
+                Get Started
+            </a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

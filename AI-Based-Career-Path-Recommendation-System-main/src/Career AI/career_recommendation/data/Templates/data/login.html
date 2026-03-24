@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Career AI</title>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 448px;
+            padding: 40px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            color: #4b5563;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .back-button:hover {
+            color: #1f2937;
+        }
+
+        h3 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 32px;
+            color: #1f2937;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            color: #374151;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .password-container {
+            position: relative;
+        }
+
+        .password-container input {
+            padding-right: 16px;
+        }
+
+        .eye-icon {
+            position: absolute;
+            top: 50%;
+            right: 16px;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #9ca3af;
+            transition: color 0.2s;
+        }
+
+        .eye-icon:hover {
+            color: #6b7280;
+        }
+
+        .forgot-pass {
+            text-align: right;
+            margin-top: 8px;
+        }
+
+        .forgot-pass a {
+            font-size: 0.875rem;
+            color: #3b82f6;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .forgot-pass a:hover {
+            color: #1e40af;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            background-color: #4f46e5;
+            color: white;
+            font-weight: 700;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #4338ca;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .social-login {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 24px;
+            gap: 12px;
+        }
+
+        .social-login button {
+            flex: 1;
+            background-color: #e5e7eb;
+            color: #4b5563;
+            font-size: 1.25rem;
+            padding: 12px 0;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .social-login button:hover {
+            background-color: #d1d5db;
+            color: #1f2937;
+        }
+
+        .no-account {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .no-account a {
+            color: #3b82f6;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .no-account a:hover {
+            color: #1e40af;
+        }
+
+        .message {
+            color: red;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        /* Updated Remember Me style */
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .remember-me input {
+            width: auto;
+            height: auto;
+        }
+
+        .remember-me label {
+            margin: 0;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        .divider {
+            text-align: center;
+            margin: 24px 0;
+            color: #9ca3af;
+            position: relative;
+            font-size: 0.875rem;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background-color: #e5e7eb;
+        }
+
+        .divider::before {
+            left: 0;
+        }
+
+        .divider::after {
+            right: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="javascript:history.back()" class="back-button" aria-label="Go back">
+        <i class="fa-solid fa-arrow-left"></i>
+    </a>
+    <h3>Log In</h3>
+
+    {% if messages %}
+        {% for message in messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="#">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="Enter your email" required>
+        </div>
+
+        <div class="form-group">
+            <label for="pass">Password</label>
+            <div class="password-container">
+                <input type="password" id="pass" name="password" placeholder="Enter your password" required>
+                <!-- Added role and aria-label to eye icon for accessibility -->
+                <i class="fa-solid fa-eye eye-icon" onclick="togglePassword()" role="button" aria-label="Toggle password visibility"></i>
+            </div>
+            <div class="forgot-pass">
+                <a href="#">Forgot password?</a>
+            </div>
+        </div>
+
+        <!-- Remember Me checkbox -->
+        <div class="form-group remember-me">
+            <input type="checkbox" id="remember" name="remember">
+            <label for="remember">Remember Me</label>
+        </div>
+
+        <button type="submit">Sign in</button>
+
+        <!-- FIXED: Added aria-label and title for accessibility -->
+
+        <div class="no-account">
+            <p>Don't have an account? 
+                <a href="{% url 'signup' %}">Sign up</a>
+            </p>
+        </div>
+    </form>
+</div>
+
+<script>
+function togglePassword() {
+    const passInput = document.getElementById('pass');
+    const eye = document.querySelector('.eye-icon');
+    if(passInput.type === 'password') {
+        passInput.type = 'text';
+        eye.classList.replace('fa-eye','fa-eye-slash');
+    } else {
+        passInput.type = 'password';
+        eye.classList.replace('fa-eye-slash','fa-eye');
+    }
+}
+</script>
+
+</body>
+</html>

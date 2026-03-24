@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career Recommendation Form</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { font-family: 'Inter', sans-serif; }
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; -webkit-appearance: none; appearance: none; }
+    select:invalid { color: gray; }
+    select option { color: black; }
+
+    .error-text { color: red; font-size: 0.85rem; margin-top: 2px; }
+    .submit-error { color: red; font-weight: bold; margin-top: 10px; text-align: center; }
+    .invalid-input { border-color: red !important; }
+
+    /* --- Tag Input Styles --- */
+    .tag-input-container {
+        display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem;
+        border: 1px solid #e5e7eb; border-radius: 0.5rem; background-color: white;
+        min-height: 50px; cursor: text; align-items: center;
+    }
+    .tag-input-container:focus-within {
+        border-color: #4f46e5; outline: 2px solid transparent; outline-offset: 2px;
+    }
+    .tag-pill {
+        background-color: #f3f4f6; color: #1f2937; padding: 2px 10px;
+        border-radius: 4px; display: flex; align-items: center; gap: 6px;
+        font-size: 0.875rem; font-weight: 500; border: 1px solid #e5e7eb;
+    }
+    .tag-remove { cursor: pointer; color: #9ca3af; display: flex; align-items: center; }
+    .tag-remove:hover { color: #ef4444; }
+    .tag-search-input {
+        border: none; outline: none; flex-grow: 1; min-width: 120px;
+        background: transparent; padding: 0; font-size: 1rem;
+    }
+    .suggestions-list {
+        position: absolute; top: 100%; left: 0; right: 0;
+        background: white; border: 1px solid #e5e7eb; border-radius: 0.5rem;
+        margin-top: 4px; max-height: 250px; overflow-y: auto;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); z-index: 50; display: none;
+    }
+    .suggestions-list.show { display: block; }
+    .suggestion-item {
+        padding: 10px 14px; cursor: pointer; font-size: 0.95rem;
+        color: #374151; border-bottom: 1px solid #f3f4f6;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background-color: #f9fafb; color: #111827; }
+</style>
+
+</head>
+<body class="bg-gray-100 flex justify-center p-6">
+<div class="w-full max-w-2xl bg-white shadow-xl rounded-2xl p-8">
+<h1 class="text-3xl font-bold text-center text-indigo-600 mb-6">
+Career Recommendation Form
+</h1>
+<!-- Category Selection -->
+<div class="mb-6">
+    <label for="category" class="block text-lg font-semibold mb-2">Select Your Category</label>
+    <select id="category" class="w-full p-3 border rounded-lg" onchange="loadQuestions()">
+        <option value="" selected disabled>-- Choose --</option>
+        <option value="10th">10th Standard</option>
+        <option value="PU">PU (12th)</option>
+        <option value="Degree">Degree</option>
+        <option value="Unemployed">Unemployed</option>
+    </select>
+</div>
+<!-- Board selection for 10th -->
+<div class="mb-6 hidden" id="boardBox">
+    <label for="board" class="block text-lg font-semibold mb-2">Select Your Board</label>
+    <select id="board" class="w-full p-3 border rounded-lg" onchange="loadQuestions()" required>
+        <option value="" selected disabled>-- Choose Board --</option>
+        <option value="State">State</option>
+        <option value="CBSE">CBSE</option>
+        <option value="ICSE">ICSE</option>
+    </select>
+</div>
+
+<!-- Dynamic Questions -->
+<div id="questionBox" class="space-y-4"></div>
+
+<!-- Resume Upload -->
+<div id="resumeUpload" class="hidden mt-4">
+    <label for="resume" class="block text-lg font-semibold mb-2">Upload Your Resume (PDF/DOCX)</label>
+    <input type="file" id="resume" accept=".pdf,.doc,.docx" class="w-full p-3 border rounded-lg">
+</div>
+
+
+<!-- Submit -->
+<button onclick="submitForm()"
+        class="w-full mt-6 bg-indigo-600 text-white p-3 rounded-lg hover:bg-indigo-700 font-semibold">
+Get Recommendation
+</button>
+
+<div id="result" class="text-left text-lg font-semibold mt-6"></div>
+</div>
+
+<script>
+const artsFieldsDB = {
+    "1. Law & Governance": [
+        { name: "BA LL.B", priority: 10, skills: ["Argument skills", "Public speaking", "Constitution", "History", "Social Justice", "Reading & writing"], exams: ["CLAT", "AILET", "SLAT", "LSAT-India", "MH CET Law"] },
+        { name: "BBA LL.B", priority: 9, skills: ["Business Aptitude", "Logical thinking", "Reading & writing", "Research", "Management"], exams: ["CLAT", "SLAT", "NMIMS LAT", "Christ University Law"] }, 
+        { name: "BA Legal Studies", priority: 6, skills: ["Legal Theory", "Academic Research", "Policy Analysis", "Reading & writing", "Ethics"], exams: ["CUET", "State University Exams"] },
+        { name: "BA Criminology", priority: 7, skills: ["Investigation", "Crime Analysis", "Observation", "Sociology of Crime", "Research", "Ethics"], exams: ["CUET", "AIFSET", "University Specific Exams"] },
+        { name: "BA Forensic Psychology", priority: 8, skills: ["Criminal Mind Analysis", "Forensic Science", "Psychology", "Research", "Observation"], exams: ["NFSU Entrance", "CUET"] }
+    ],
+    "2. Civil Services": [
+        { name: "BA Political Science", priority: 10, skills: ["Governance", "Politics", "Current affairs", "Public speaking", "Leadership"], exams: ["CUET", "JMI Entrance", "PUBDET"] },
+        { name: "BA Public Administration", priority: 9, skills: ["Administration", "Policy Making", "Bureaucracy", "Management", "Governance"], exams: ["CUET", "IPU CET"] },
+        { name: "BA History", priority: 8, skills: ["Historical Analysis", "Chronology", "Archival Research", "Culture", "Reading habit", "Writing"], exams: ["CUET", "JNUEE (via CUET)"] },
+        { name: "BA Geography", priority: 7, skills: ["Mapping", "Environment", "Spatial Analysis", "Earth Science", "Analysis"], exams: ["CUET", "BHU UET"] },
+        { name: "BA Economics", priority: 9, skills: ["Data Analysis", "Economic Theory", "Statistics", "Finance", "Analysis", "Time management"], exams: ["CUET", "NPAT", "SET", "Christ ET"] }
+    ],
+    "3. Media & Journalism": [
+        { name: "BA Journalism", priority: 10, skills: ["News Reporting", "Fact-Checking", "Interviewing", "Public Speaking", "Writing"], exams: ["CUET", "IIMC Entrance", "IPU CET", "XIC OET"] },
+        { name: "BA Mass Communication", priority: 9, skills: ["Communication", "Creativity", "Editing", "Public Speaking", "Social Media"], exams: ["CUET", "SET", "MET", "Symbiosis SET"] },
+        { name: "BA Digital Media", priority: 8, skills: ["Editing", "Creativity", "Camera basics", "Social Media", "Content Creation"], exams: ["FTII JET", "CUET"] },
+        { name: "BA Advertising & PR", priority: 8, skills: ["Brand Management", "Persuasion", "Corporate Comm", "Strategy", "Communication", "Writing"], exams: ["CUET", "XIC OET", "IIMC (PG mainly)"] }
+    ],
+    "4. Psychology & Counselling": [
+        { name: "BA Psychology", priority: 10, skills: ["Human Behavior", "Research Methods", "Critical Thinking", "Analysis", "Observation", "Empathy"], exams: ["CUET", "Christ ET", "BHU UET"] },
+        { name: "BA Counselling Psychology", priority: 9, skills: ["Active Listening", "Empathy", "Guidance", "Mental Health", "Patience"], exams: ["CUET", "TISS BAT"] },
+        { name: "BSW (Social Work)", priority: 7, skills: ["Community Service", "Helping Others", "Social Justice", "Field Work", "Empathy", "Communication"], exams: ["CUET", "TISS BAT"] }
+    ],
+    "5. Teaching & Education": [
+        { name: "B.Ed", priority: 9, skills: ["Teaching Interest", "Instruction", "Classroom Mgmt", "Patience", "Explanation skills", "Planning lessons"], exams: ["RIE CEE", "State B.Ed CETs", "CUET"] },
+        { name: "BA Education", priority: 8, skills: ["Patience", "Explanation skills", "Planning lessons", "Mentoring"], exams: ["CUET", "CIE Entrance"] },
+        { name: "BA English", priority: 8, skills: ["Literature", "Grammar", "Reading", "Language Arts", "Explanation skills"], exams: ["CUET"] }
+    ],
+    "6. NGO & Social Work": [
+        { name: "BSW", priority: 9, skills: ["Social Service", "Activism", "Empathy", "Community Org", "Field work", "Problem solving"], exams: ["CUET", "TISS BAT"] },
+        { name: "BA Rural Development", priority: 7, skills: ["Rural Economy", "Agriculture", "Development Planning", "Field work", "Communication"], exams: ["CUET", "GRI Entrance"] },
+        { name: "BA Sociology", priority: 7, skills: ["Social Analysis", "Research", "Cultural Understanding", "Communication", "Problem solving"], exams: ["CUET"] }
+    ],
+    "7. Writing & Literature": [
+        { name: "BA English Literature", priority: 9, skills: ["Classic Lit", "Literary Analysis", "Reading", "Critical Theory", "Grammar"], exams: ["CUET", "JNUEE", "EFLU Entrance"] },
+        { name: "BA Creative Writing", priority: 8, skills: ["Storytelling", "Fiction Writing", "Poetry", "Imagination", "Creativity", "Writing"], exams: ["CUET", "College Specific Interviews"] },
+        { name: "BA Comparative Literature", priority: 7, skills: ["Translation", "Global Culture", "Language Proficiency", "Cultural Analysis", "Reading", "Writing"], exams: ["CUET", "Jadavpur University Entrance"] }
+    ],
+    "8. Management & Business": [
+        { name: "BBA", priority: 10, skills: ["Leadership", "Teamwork", "Operations", "Strategy", "Decision-making"], exams: ["IPMAT", "CUET", "SET", "NPAT", "UGAT"] },
+        { name: "BBA International Business", priority: 9, skills: ["Global Trade", "Foreign Affairs", "Economics", "Cross-Cultural", "Management", "Communication"], exams: ["CUET", "SET"] },
+        { name: "BA Economics", priority: 8, skills: ["Finance", "Statistics", "Math Aptitude", "Market Analysis", "Data understanding"], exams: ["CUET"] },
+        { name: "BMS", priority: 9, skills: ["Management", "Planning", "Communication", "Strategy"], exams: ["DU JAT (CUET)", "St. Xaviers ET"] }
+    ],
+    "9. Design & Creative Arts": [
+        { name: "B.Des", priority: 9, skills: ["Visual thinking", "Drawing", "Software tools"], exams: ["NID", "NIFT", "UCEED", "SEED"] },
+        { name: "BFA", priority: 7, skills: ["Creativity", "Drawing", "Visual thinking"], exams: ["CUET (Fine Arts)", "College of Art Delhi Entrance"] },
+        { name: "BA Animation", priority: 8, skills: ["Software tools", "Visual thinking", "Creativity"], exams: ["NID", "Private Institute Exams"] }
+    ],
+    "10. PR & Corporate Communication": [
+        { name: "BA Public Relations", priority: 9, skills: ["Branding sense", "Social media", "Speaking", "Networking"], exams: ["CUET", "XIC OET"] },
+        { name: "BA Corp Comm", priority: 8, skills: ["Writing", "Speaking", "Branding sense", "Strategy"], exams: ["Symbiosis SET", "CUET"] }
+    ],
+    "11. Hospitality & Tourism": [
+        { name: "BHM", priority: 9, skills: ["Customer service", "Management", "Communication", "Grooming"], exams: ["NCHMCT JEE", "eCHAT", "IIHM"] },
+        { name: "BA Travel & Tourism", priority: 8, skills: ["Travel Planning", "Geography", "Ticketing", "Culture", "Communication"], exams: ["CUET", "NCHMCT JEE"] }
+    ],
+    "12. Event Management": [
+        { name: "BA Event Management", priority: 9, skills: ["Coordination", "Team handling", "Planning"], exams: ["CUET", "NIEM Entrance"] },
+        { name: "BBA Event & Media", priority: 8, skills: ["Creativity", "Team handling", "Planning", "Marketing"], exams: ["SET", "CUET"] }
+    ],
+    "13. Entrepreneurship": [
+        { name: "BBA Entrepreneurship", priority: 10, skills: ["Startup Interest", "Innovation", "Risk Taking", "Business Planning", "Idea building"], exams: ["IPMAT", "SET", "NPAT"] },
+        { name: "BA Innovation", priority: 8, skills: ["Problem Solving", "Strategic Thinking", "Market Research", "Design Thinking", "Marketing"], exams: ["College Specific"] }
+    ],
+    "14. Performing Arts": [
+        { name: "BA Theatre Studies", priority: 8, skills: ["Acting", "Drama", "Voice Modulation", "Script Analysis", "Expression"], exams: ["NSD Entrance", "CUET"] },
+        { name: "BA Music / Dance", priority: 8, skills: ["Rhythm", "Musical Talent", "Discipline", "Physical Agility", "Performance"], exams: ["CUET"] },
+        { name: "BA Performing Arts", priority: 9, skills: ["Stage presence", "Expression", "Practice"], exams: ["CUET (Performing Arts)", "Auditions"] }
+    ],
+    "15. Public Administration & Policy": [
+        { name: "BA Public Admin", priority: 9, skills: ["Bureaucracy", "Administrative Skills", "Organization", "Public Service", "Governance understanding"], exams: ["CUET", "JMI Entrance"] },
+        { name: "BA Public Policy", priority: 8, skills: ["Policy Analysis", "Data Interpretation", "Research", "Governance", "Writing"], exams: ["TISS BAT", "CUET"] }
+    ],
+    "16. Digital Marketing": [
+        { name: "BA Digital Marketing", priority: 9, skills: ["SEO/SEM", "Analytics", "Online Trends", "Tech Savvy", "Marketing", "Content creation"], exams: ["University Specific", "Private Certification"] },
+        { name: "BA Media & Communication", priority: 8, skills: ["Content Strategy", "Branding", "Social Media", "Writing"], exams: ["CUET", "SET"] }
+    ],
+    "17. Foreign Language": [
+        { name: "BA Foreign Languages", priority: 9, skills: ["Language Learning", "Memory", "Translation", "Cultural Curiosity", "Vocabulary", "Listening"], exams: ["CUET (JNU, EFLU, DU)"] },
+        { name: "BA Linguistics", priority: 8, skills: ["Language Structure", "Phonetics", "Grammar Analysis", "Logic", "Reading"], exams: ["CUET", "EFLU Entrance"] }
+    ],
+    "18. Human Resources": [
+        { name: "BBA HR", priority: 9, skills: ["Recruitment", "Conflict Resolution", "Employee Relations", "Policy Making", "People handling"], exams: ["IPMAT", "CUET", "SET"] },
+        { name: "BA Psychology (Ind)", priority: 8, skills: ["Workplace Behavior", "Psychometrics", "Empathy", "Counseling", "Communication"], exams: ["CUET"] }
+    ],
+    "19. International Relations": [
+        { name: "BA International Relations", priority: 9, skills: ["Diplomacy", "Global Politics", "Negotiation", "Foreign Policy", "Global awareness"], exams: ["CUET", "Shiv Nadar SNUSAT", "Jindal LSAT"] },
+        { name: "BA Global Studies", priority: 8, skills: ["World Cultures", "Geography", "International Development", "Research", "Writing"], exams: ["CUET", "Audit"] }
+    ],
+    "20. History & Research": [
+        { name: "BA History", priority: 9, skills: ["Archival Research", "Writing", "Analysis", "Chronology", "Reading"], exams: ["CUET", "JMI Entrance"] },
+        { name: "BA Archaeology", priority: 8, skills: ["Excavation", "Ancient Cultures", "Patience", "Field Work", "Research"], exams: ["CUET", "Shivaji University Entrance"] }
+    ],
+    "21. Humanitarian Work": [
+        { name: "BSW", priority: 9, skills: ["Social Justice", "Crisis Intervention", "Resource Mgmt", "Altruism", "Field work"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Sociology", priority: 8, skills: ["Social Problems", "Inequality Analysis", "Community Development", "Research", "Communication"], exams: ["CUET"] }
+    ],
+    "22. Content Creation": [
+        { name: "BA Digital Media", priority: 9, skills: ["Video Production", "Editing Software", "Storytelling", "Creativity", "Camera handling"], exams: ["CUET", "Private Institutes"] },
+        { name: "BA Visual Comm", priority: 8, skills: ["Graphic Design", "Visual Arts", "Photography", "Aesthetics", "Scripting"], exams: ["NID", "CUET", "Loyola Entrance"] }
+    ],
+    "23. Environmental Studies": [
+        { name: "BA Environmental Studies", priority: 9, skills: ["Ecology", "Conservation", "Sustainability", "Policy Interest", "Field observation"], exams: ["CUET", "TERI SAS"] },
+        { name: "BA Geography", priority: 8, skills: ["Mapping (GIS)", "Physical Geography", "Climate Science", "Field Research", "Analysis"], exams: ["CUET"] }
+    ],
+    "24. Sports & Fitness": [
+        { name: "BA Sports Management", priority: 9, skills: ["Sports Business", "Marketing", "Team Management", "Leadership", "Discipline"], exams: ["IISM Entrance", "NASM", "CUET"] },
+        { name: "B.P.Ed", priority: 8, skills: ["Athleticism", "Coaching", "Anatomy", "School Sports", "Physical fitness"], exams: ["State Physical Education CETs"] }
+    ],
+    "25. Cultural Studies": [
+        { name: "BA Cultural Studies", priority: 9, skills: ["Tradition", "Media Analysis", "Criticism", "Pop Culture", "Observation", "Interpretation"], exams: ["CUET", "TISS BAT"] },
+        { name: "BA Anthropology", priority: 8, skills: ["Human Societies", "Rituals", "Language", "Fieldwork", "Research"], exams: ["CUET", "DU ET"] }
+    ],
+    "26. Development Studies": [
+        { name: "BA Development Studies", priority: 9, skills: ["Economic Development", "Global Issues", "Policy", "Social Change", "Data understanding"], exams: ["TISS BAT", "CUET", "Azim Premji NET"] },
+        { name: "BA Economics", priority: 8, skills: ["Financial Models", "Data Analysis", "Growth Theory", "Math", "Communication"], exams: ["CUET", "SET"] }
+    ],
+    "27. Gender Studies": [
+        { name: "BA Gender Studies", priority: 9, skills: ["Feminist Theory", "Advocacy", "Social Justice", "Intersectionality", "Social awareness", "Empathy"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Sociology", priority: 8, skills: ["Gender Norms", "Social Structures", "Research", "Critical Thinking", "Writing"], exams: ["CUET"] }
+    ],
+    "28. Criminology & Forensics": [
+        { name: "BA Criminology", priority: 9, skills: ["Crime Stats", "Policing", "Law Enforcement", "Legal System", "Observation", "Analysis"], exams: ["CUET", "AIFSET", "Jain University Entrance"] },
+        { name: "BA Forensic Psychology", priority: 9, skills: ["Profiling", "Criminal Behavior", "Mental Assessment", "Research", "Psychology basics"], exams: ["NFSU Entrance", "CUET"] }
+    ],
+    "29. Political Leadership": [
+        { name: "BA Political Science", priority: 9, skills: ["Campaign Strategy", "Ideology", "Networking", "Public Speaking", "Public dealing"], exams: ["CUET", "JMI Entrance"] },
+        { name: "BA Governance", priority: 8, skills: ["Decision Making", "Strategic Planning", "Conflict Resolution", "Ethics", "Leadership"], exams: ["CUET", "MIT WPU Entrance"] }
+    ],
+    "30. Library & Information Science": [
+        { name: "BA Library Science", priority: 9, skills: ["Cataloging", "Organization", "Data handling"], exams: ["CUET", "State CETs"] },
+        { name: "BA Archival Science", priority: 8, skills: ["Research", "Data handling", "Organization"], exams: ["CUET"] }
+    ],
+    "31. Defense & Security Studies": [
+        { name: "BA Defense Studies", priority: 9, skills: ["Strategy thinking", "Discipline", "Analysis"], exams: ["CUET", "SPPU Entrance"] },
+        { name: "BA Security Mgmt", priority: 8, skills: ["Decision-making", "Analysis", "Strategy thinking"], exams: ["University Specific"] }
+    ],
+    "32. Correctional & Rehabilitation": [
+        { name: "BA Rehabilitation", priority: 9, skills: ["Counselling", "Psychology basics", "Observation"], exams: ["CUET", "RCI recognized institutes"] },
+        { name: "BA Correctional Admin", priority: 8, skills: ["Communication", "Observation", "Counselling"], exams: ["University Specific"] }
+    ],
+    "33. Advertising & Branding": [
+        { name: "BA Advertising", priority: 9, skills: ["Creativity", "Design sense", "Marketing"], exams: ["CUET", "XIC OET", "SET"] },
+        { name: "BA Branding", priority: 8, skills: ["Marketing", "Communication", "Creativity", "Design sense"], exams: ["Private Design Schools"] }
+    ],
+    "34. Philosophy & Ethics": [
+        { name: "BA Philosophy", priority: 9, skills: ["Thinking", "Logic", "Reading"], exams: ["CUET", "JMI Entrance"] },
+        { name: "BA Ethics", priority: 8, skills: ["Argumentation", "Thinking", "Logic", "Reading"], exams: ["CUET"] }
+    ],
+    "35. Museum & Heritage": [
+        { name: "BA Museum Studies", priority: 9, skills: ["Preservation basics", "Organization", "Documentation"], exams: ["CUET", "University of Calcutta Entrance"] },
+        { name: "BA Heritage Mgmt", priority: 8, skills: ["Research", "Preservation basics", "Documentation", "History"], exams: ["Ahmedabad University Entrance"] }
+    ],
+    "36. Applied Arts": [
+        { name: "BA Applied Arts", priority: 9, skills: ["Drawing", "Visual skills", "Art tools"], exams: ["MH AAC CET", "CUET (Fine Arts)"] },
+        { name: "BA Visual Arts", priority: 8, skills: ["Creativity", "Visual skills", "Drawing", "Art tools"], exams: ["CUET", "JNAFAU"] }
+    ],
+    "37. Indian Culture & Spiritual": [
+        { name: "BA Indian Culture", priority: 9, skills: ["Cultural understanding", "Reading", "Interpretation"], exams: ["CUET"] },
+        { name: "BA Yoga Philosophy", priority: 8, skills: ["Teaching ability", "Interpretation", "Cultural understanding"], exams: ["CUET", "University Specific"] }
+    ],
+    "38. Soft Skills & Communication": [
+        { name: "BA Communication", priority: 9, skills: ["Speaking", "Listening", "Confidence"], exams: ["CUET", "SET"] },
+        { name: "BA Public Speaking", priority: 8, skills: ["Presentation", "Confidence", "Speaking"], exams: ["University Specific"] }
+    ],
+    "39. Rural & Tribal Studies": [
+        { name: "BA Rural Studies", priority: 9, skills: ["Field work", "Cultural understanding", "Research"], exams: ["GRI Entrance", "CUET"] },
+        { name: "BA Tribal Studies", priority: 8, skills: ["Communication", "Research"], exams: ["Central Tribal University Entrance"] }
+    ],
+    "40. Public Health (Arts)": [
+        { name: "BA Public Health", priority: 9, skills: ["Awareness skills", "Basic health knowledge", "Communication"], exams: ["TISS BAT", "CUET", "Azim Premji NET"] },
+        { name: "BA Community Health", priority: 8, skills: ["Field surveys", "Communication", "Awareness skills"], exams: ["University Specific"] }
+    ],
+    "41. Behavioural Sciences": [
+        { name: "BA Behavioural Sc", priority: 9, skills: ["Observation", "Psychology basics", "Analysis"], exams: ["CUET", "Christ ET"] },
+        { name: "BA Human Behaviour", priority: 8, skills: ["Research", "Analysis"], exams: ["CUET"] }
+    ],
+    "42. Legal Support": [
+        { name: "BA Legal Services", priority: 9, skills: ["Documentation", "Legal basics", "Organization"], exams: ["TISS BAT (Vocational)", "CUET"] },
+        { name: "BA Court Admin", priority: 8, skills: ["Organization", "Communication", "Documentation"], exams: ["University Specific"] }
+    ],
+    "43. Social Entrepreneurship": [
+        { name: "BA Social Ent", priority: 9, skills: ["Innovation", "Fundraising basics", "Management"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Nonprofit Mgmt", priority: 8, skills: ["Management", "Communication", "Fundraising basics"], exams: ["University Specific"] }
+    ],
+    "44. Religion & Theology": [
+        { name: "BA Theology", priority: 9, skills: ["Reading", "Interpretation", "Writing"], exams: ["AMU Entrance", "CUET"] },
+        { name: "BA Religious Studies", priority: 8, skills: ["Cultural understanding", "Reading", "Interpretation", "Writing"], exams: ["CUET"] }
+    ],
+    "45. Urban & City Studies": [
+        { name: "BA Urban Studies", priority: 9, skills: ["Planning basics", "Research", "Analysis"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Urban Planning", priority: 8, skills: ["Field study", "Planning basics", "Analysis"], exams: ["JEE Paper 2 (B.Plan)", "NATA"] }
+    ],
+    "46. Tourism Specializations": [
+        { name: "BA Heritage Tourism", priority: 9, skills: ["Cultural awareness", "Travel knowledge", "Communication"], exams: ["CUET", "NCHMCT JEE"] },
+        { name: "BA Eco-Tourism", priority: 8, skills: ["Management", "Travel knowledge", "Cultural awareness"], exams: ["University Specific"] }
+    ],
+    "47. Anchoring & Voice": [
+        { name: "BA Anchoring", priority: 9, skills: ["Voice control", "Speaking", "Confidence"], exams: ["Auditions", "Private Institutes"] },
+        { name: "BA Radio Jockeying", priority: 8, skills: ["Presentation", "Voice control", "Speaking"], exams: ["Auditions", "XIC OET"] }
+    ],
+    "48. Org Behaviour & Training": [
+        { name: "BA Org Behaviour", priority: 9, skills: ["People skills", "Motivation skills", "Communication"], exams: ["CUET"] },
+        { name: "BA Training", priority: 8, skills: ["Training ability", "Communication", "People skills"], exams: ["University Specific"] }
+    ],
+    "49. Peace & Conflict Studies": [
+        { name: "BA Peace Studies", priority: 9, skills: ["Negotiation", "Diplomacy", "Communication"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Conflict Res", priority: 8, skills: ["Analysis", "Negotiation", "Diplomacy"], exams: ["University Specific"] }
+    ],
+    "50. Global Development": [
+        { name: "BA Human Rights", priority: 9, skills: ["Advocacy", "Awareness", "Research"], exams: ["CUET", "Jamia Entrance"] },
+        { name: "BA Global Dev", priority: 8, skills: ["Research", "Writing", "Awareness"], exams: ["IGIDR", "CUET"] }
+    ],
+    "51. Public Affairs": [
+        { name: "BA Public Affairs", priority: 9, skills: ["Policy knowledge", "Communication", "Writing"], exams: ["CUET", "TISS BAT"] },
+        { name: "BA Policy Analysis", priority: 8, skills: ["Analysis", "Policy knowledge", "Writing"], exams: ["University Specific"] }
+    ],
+    "52. Community Development": [
+        { name: "BA Community Dev", priority: 9, skills: ["Field work", "Leadership", "Planning"], exams: ["TISS BAT", "CUET"] },
+        { name: "BA Community Lead", priority: 8, skills: ["Leadership", "Communication", "Field work"], exams: ["University Specific"] }
+    ],
+    "53. Travel Media": [
+        { name: "BA Travel Journalism", priority: 9, skills: ["Writing", "Travel knowledge", "Photography"], exams: ["IIMC Entrance", "CUET"] },
+        { name: "BA Tourism Media", priority: 8, skills: ["Editing", "Photography", "Travel knowledge"], exams: ["University Specific"] }
+    ],
+    "54. Audio & Sound Arts": [
+        { name: "BA Sound Design", priority: 9, skills: ["Sound editing", "Software tools", "Creativity"], exams: ["FTII JET", "SRFTI", "Private Institutes"] },
+        { name: "BA Audio Production", priority: 8, skills: ["Recording", "Software tools", "Sound editing"], exams: ["Whistling Woods Entrance", "MGR Institute"] }
+    ]
+};
+const diplomaDB = {
+    "Polytechnic (Engineering)": {
+        "Mechanical": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET", "JELET"],
+            available_skills: ["Thermodynamics", "AutoCAD", "Machine Design", "Mechanics", "Robotics", "Electronics", "Coding (Basic)", "Hydraulics", "3D Modelling", "Management", "Aeronautics"],
+            default_degree: "B.E / B.Tech in Mechanical Engineering (Core)",
+            specializations: [
+                { name: "B.E / B.Tech in Mechatronics & Robotics", priority: 9, skills: ["Robotics", "Electronics", "Coding (Basic)"], min_pct: 60 },
+                { name: "B.E / B.Tech in Mechanical Engineering", priority: 10, skills: ["Machine Design", "Mechanics"], min_pct: 65 }, 
+                { name: "B.E / B.Tech in Aeronautical Engineering", priority: 8, skills: ["Aeronautics", "Thermodynamics"], min_pct: 60 },
+                { name: "B.E / B.Tech in Automobile Engineering", priority: 7, skills: ["Hydraulics", "Mechanics"], min_pct: 50 },
+                { name: "B.E / B.Tech in Production / Industrial Engineering", priority: 6, skills: ["Manufacturing", "Management"], min_pct: 50 }
+            ]
+        },
+        "Civil": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET", "NATA (For B.Arch)"],
+            available_skills: ["Surveying", "Construction Materials", "AutoCAD", "Structural Analysis", "Drawing", "Environmental Science", "Urban Planning", "GIS/Remote Sensing"],
+            default_degree: "B.E / B.Tech in Civil Engineering (Core)",
+            specializations: [
+                { name: "B.Arch (Bachelor of Architecture)", priority: 9, skills: ["Drawing", "Urban Planning", "AutoCAD"], min_pct: 50, note: "Requires NATA score" },
+                { name: "B.E / B.Tech in Civil Engineering", priority: 8, skills: ["Construction Materials", "Management"], min_pct: 55 },
+                { name: "B.E / B.Tech in Geoinformatics", priority: 7, skills: ["GIS/Remote Sensing", "Surveying"], min_pct: 55 },
+                { name: "B.E / B.Tech in Environmental Engineering", priority: 6, skills: ["Environmental Science"], min_pct: 50 }
+            ]
+        },
+
+
+
+        //Needto edit here, abt core degrees here...
+        "Electrical": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET", "JELET"],
+            available_skills: ["Circuit Theory", "Wiring", "Power Systems", "Transformers", "Electronics", "Renewable Energy", "Coding/Programming", "EV Tech"],
+            default_degree: "B.E / B.Tech in Electrical & Electronics (EEE)",
+            specializations: [
+                { name: "B.E / B.Tech in Computer Science (Lateral Entry)", priority: 10, skills: ["Coding/Programming"], min_pct: 65 },
+                { name: "B.E / B.Tech in EV Technology", priority: 9, skills: ["EV Tech", "Wiring"], min_pct: 60 },
+                { name: "B.E / B.Tech in Electronics & Communication (ECE)", priority: 8, skills: ["Electronics", "Circuit Theory"], min_pct: 60 },
+                { name: "B.E / B.Tech in Electrical & Renewable Energy", priority: 8, skills: ["Renewable Energy", "Power Systems"], min_pct: 55 }
+            ]
+        },
+        "Electronics": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET", "JELET"],
+            available_skills: ["PCB Design", "Soldering", "Semiconductors", "Digital Logic", "Programming (C/Python)", "IoT", "Networking", "Communication", "Medical Tech"],
+            default_degree: "B.E / B.Tech in Electronics & Communication (ECE)",
+            specializations: [
+                { name: "B.E / B.Tech in Computer Science (CSE)", priority: 10, skills: ["Programming (C/Python)", "Digital Logic"], min_pct: 60 },
+                { name: "B.E / B.Tech in IoT & Embedded Systems", priority: 9, skills: ["IoT", "PCB Design"], min_pct: 60 },
+                { name: "B.E / B.Tech in Medical Electronics", priority: 7, skills: ["Medical Tech", "Soldering"], min_pct: 55 },
+                { name: "B.E / B.Tech in Telecommunication", priority: 6, skills: ["Networking", "Communication"], min_pct: 50 }
+            ]
+        },
+        "Computer Engineering": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET", "IPU CET"],
+            available_skills: ["Programming (Java/C++)", "Python", "Web Development", "Data Analysis", "Machine Learning", "Networking", "Cyber Security", "Database Mgmt", "Cloud Computing", "App Dev"],
+            default_degree: "B.E / B.Tech in Computer Science & Engineering (CSE)",
+            specializations: [
+                { name: "B.E in Artificial Intelligence & Machine Learning", priority: 10, skills: ["Machine Learning", "Python", "Data Analysis"], min_pct: 65 },
+                { name: "B.E in Data Science", priority: 9, skills: ["Data Analysis", "Python", "Database Mgmt"], min_pct: 60 },
+                { name: "B.E in Cloud Computing", priority: 8, skills: ["Cloud Computing", "Networking"], min_pct: 55 },
+                { name: "B.E in Cyber Security & Forensics", priority: 8, skills: ["Cyber Security", "Networking"], min_pct: 55 },
+                { name: "B.E in Information Science (ISE)", priority: 7, skills: ["Database Mgmt", "Web Development"], min_pct: 50 }
+            ]
+        },
+        "Automobile": { 
+            exams: ["Lateral Entry Exams (DCET)", "LEET", "ECET"],
+            available_skills: ["IC Engines", "Vehicle Dynamics", "AutoCAD", "Maintenance", "Electric Vehicles", "Coding", "Robotics"],
+            default_degree: "B.E / B.Tech in Automobile Engineering",
+            specializations: [
+                { name: "B.E / B.Tech in Mechatronics (EV Specialization)", priority: 9, skills: ["Electric Vehicles", "Coding"], min_pct: 60 },
+                { name: "B.E / B.Tech in Robotics & Automation", priority: 9, skills: ["Robotics", "Coding"], min_pct: 60 },
+                { name: "B.E / B.Tech in Mechanical Engineering", priority: 8, skills: ["AutoCAD", "Maintenance"], min_pct: 50 }
+            ]
+        }
+    },
+    "ITI Trades": {
+        "Electrician": { 
+            default_degree: "Polytechnic Diploma in Electrical (Lateral Entry)", 
+            exams: ["JEXPO", "VOCLET", "ITI Lateral Entry"], 
+            available_skills: ["Wiring", "Safety Protocols", "Motors", "Automation", "Renewables"], 
+            specializations: [
+                { name: "CITS (Instructor Course)", priority: 8, skills: ["Wiring", "Safety Protocols"], min_pct: 60 },
+                { name: "B.Voc in Electrical Skills", priority: 7, skills: ["Automation"], min_pct: 50 }
+            ]
+        },
+        "Wireman": { 
+            default_degree: "Polytechnic Diploma in Electrical (Lateral Entry)", 
+            exams: ["JEXPO", "VOCLET"], 
+            available_skills: ["Domestic Wiring", "Industrial Wiring", "Safety", "Repair"], 
+            specializations: [
+                { name: "B.Voc in Electrical Maintenance", priority: 7, skills: ["Industrial Wiring"], min_pct: 50 }
+            ]
+        },
+        "Fitter": { 
+            default_degree: "Polytechnic Diploma in Mechanical (Lateral Entry)", 
+            exams: ["JEXPO", "VOCLET"], 
+            available_skills: ["Fitting", "Welding", "Machining", "Drawing", "Hydraulics"], 
+            specializations: [
+                { name: "B.Voc in Manufacturing", priority: 7, skills: ["Machining"], min_pct: 50 }
+            ]
+        },
+        "Turner / Machinist": {
+            default_degree: "Polytechnic Diploma in Mechanical (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Lathe Operation", "CNC Programming", "Precision Tools", "Drawing"],
+            specializations: [
+                { name: "B.Voc in Industrial Tooling", priority: 8, skills: ["CNC Programming"], min_pct: 55 }
+            ]
+        },
+        "Welder": {
+            default_degree: "Polytechnic Diploma in Mechanical (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Arc Welding", "Gas Welding", "Safety", "Fabrication", "TIG/MIG"],
+            specializations: [
+                { name: "B.Voc in Welding Technology", priority: 7, skills: ["Fabrication", "Arc Welding"], min_pct: 50 }
+            ]
+        },
+        "Plumber": {
+            default_degree: "Polytechnic Diploma in Civil (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Piping", "Drainage", "Drawing", "Construction", "Water Systems"],
+            specializations: [
+                { name: "B.Voc in Plumbing Skills", priority: 6, skills: ["Piping"], min_pct: 45 }
+            ]
+        },
+        "Carpenter": {
+            default_degree: "Polytechnic Diploma in Civil (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Woodworking", "Furniture Design", "AutoCAD", "Interior Basics"],
+            specializations: [
+                { name: "B.Des in Interior Design", priority: 9, skills: ["Interior Basics", "Furniture Design"], min_pct: 60 },
+                { name: "B.Voc in Furniture Design", priority: 7, skills: ["Woodworking"], min_pct: 50 }
+            ]
+        },
+        "Diesel Mechanic": {
+            default_degree: "Polytechnic Diploma in Automobile (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Engine Repair", "Maintenance", "Tools", "Vehicle Systems"],
+            specializations: [
+                { name: "B.Voc in Automobile Servicing", priority: 7, skills: ["Engine Repair"], min_pct: 50 }
+            ]
+        },
+        "Refrigeration & AC": {
+            default_degree: "Polytechnic Diploma in Mechanical (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["HVAC Systems", "Cooling Tech", "Electrical Basics", "Thermodynamics"],
+            specializations: [
+                { name: "B.Voc in Refrigeration & AC", priority: 7, skills: ["HVAC Systems"], min_pct: 50 }
+            ]
+        },
+        "COPA (Computer)": { 
+            default_degree: "Polytechnic Diploma in CS (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET", "ITI Lateral Entry"],
+            available_skills: ["Typing", "Basic Coding", "MS Office", "Hardware", "Web Basics", "Data Entry"],
+            specializations: [
+                { name: "BCA (Bachelor of Computer Applications)", priority: 9, skills: ["Basic Coding", "MS Office"], min_pct: 60, note: "Check University Eligibility" },
+                { name: "B.Voc in Software Development", priority: 8, skills: ["Web Basics", "Basic Coding"], min_pct: 50 }
+            ] 
+        },
+        "Electronics Mechanic": {
+            default_degree: "Polytechnic Diploma in Electronics (Lateral Entry)",
+            exams: ["JEXPO", "VOCLET"],
+            available_skills: ["Circuit Repair", "Soldering", "Testing", "Wiring", "PCB Basics"],
+            specializations: [
+                { name: "B.Voc in Electronic Manufacturing", priority: 7, skills: ["Soldering", "Testing"], min_pct: 50 }
+            ]
+        },
+        "Draftsman (Civil/Mech)": { 
+            default_degree: "Polytechnic Diploma in Civil/Mech (Lateral Entry)", 
+            exams: ["JEXPO", "VOCLET"], 
+            available_skills: ["AutoCAD", "Drafting", "Blueprint Reading", "3D Modelling", "Estimation"], 
+            specializations: [
+                { name: "B.Voc in Architectural Assistantship", priority: 8, skills: ["Drafting", "AutoCAD"], min_pct: 50 }
+            ] 
+        }
+    },
+    "Paramedical": {
+        "Nursing Assistant": { 
+            default_degree: "B.Sc. Nursing (Post Basic)",
+            exams: ["AIIMS Post Basic", "State Nursing CETs"],
+            available_skills: ["Patient Care", "First Aid", "Biology", "Management", "Public Health"],
+            specializations: [
+                { name: "B.Sc in Public Health", priority: 8, skills: ["Public Health", "Biology"], min_pct: 55 },
+                { name: "B.Voc in Hospital Administration", priority: 7, skills: ["Management", "Patient Care"], min_pct: 50 }
+            ]
+        },
+        "General Duty Assistant (GDA)": {
+            default_degree: "B.Voc in Patient Care Management",
+            exams: ["University Entrance", "Merit Based"],
+            available_skills: ["Nursing Basics", "Hygiene", "Communication", "Elderly Care"],
+            specializations: [
+                { name: "B.Sc in Community Health", priority: 7, skills: ["Communication", "Hygiene"], min_pct: 50 }
+            ]
+        },
+        "Home Health Aide": {
+            default_degree: "B.Voc in Patient Care Management",
+            exams: ["Merit Based"],
+            available_skills: ["Home Care", "Nutrition", "Hygiene", "Empathy"],
+            specializations: [
+                { name: "Diploma in Geriatric Care", priority: 7, skills: ["Elderly Care", "Empathy"], min_pct: 45 }
+            ]
+        },
+        "Patient Care Assistant": {
+            default_degree: "B.Voc in Patient Care Management",
+            exams: ["Merit Based"],
+            available_skills: ["Patient Monitoring", "Vital Signs", "Records", "First Aid"],
+            specializations: []
+        },
+        "Pharmacy Assistant": {
+            default_degree: "B.Pharm (Lateral Entry)",
+            exams: ["State Pharmacy CET"],
+            available_skills: ["Chemistry", "Drug Knowledge", "Sales", "Research", "Compounding"],
+            specializations: [
+                { name: "B.Sc in Clinical Research", priority: 8, skills: ["Research", "Drug Knowledge"], min_pct: 60 }
+            ]
+        },
+        "Dental Assistant": {
+            default_degree: "B.Sc in Dental Technology",
+            exams: ["University Entrance"],
+            available_skills: ["Dental Anatomy", "Hygiene", "Tool Sterilization", "Lab Work", "X-Ray"],
+            specializations: [
+                { name: "B.Voc in Dental Hygiene", priority: 7, skills: ["Hygiene", "Tool Sterilization"], min_pct: 50 }
+            ]
+        },
+        "Medical Lab Tech (DMLT)": {
+            default_degree: "B.Sc MLT (Medical Lab Tech)",
+            exams: ["University Entrance"],
+            available_skills: ["Lab Safety", "Microbiology", "Blood Collection", "Pathology", "Biochemistry"],
+            specializations: [
+                { name: "B.Sc in Microbiology", priority: 8, skills: ["Microbiology", "Pathology"], min_pct: 60 }
+            ]
+        },
+        "Ward Assistant": {
+            default_degree: "B.Voc in Hospital Management",
+            exams: ["Merit Based"],
+            available_skills: ["Ward Mgmt", "Hygiene", "Record Keeping", "Communication"],
+            specializations: []
+        },
+        "Hospital Housekeeping": {
+            default_degree: "B.Voc in Hospital Management",
+            exams: ["Merit Based"],
+            available_skills: ["Sanitation", "Waste Mgmt", "Safety", "Organization"],
+            specializations: [
+                { name: "Diploma in Health Inspector", priority: 7, skills: ["Sanitation", "Waste Mgmt"], min_pct: 45 }
+            ]
+        }
+    },
+    "Computer & IT": {
+        "Computer Applications": {
+            default_degree: "BCA (Lateral Entry)",
+            exams: ["IPU CET", "Lateral Entry Exams (DCET)", "SET"],
+            available_skills: ["Coding", "Web Design", "Database", "Data Analytics", "Multimedia", "Networking"],
+            specializations: [
+                { name: "B.Sc in Data Science", priority: 9, skills: ["Data Analytics", "Database"], min_pct: 60 },
+                { name: "B.Sc IT (Information Technology)", priority: 8, skills: ["Database", "Coding"], min_pct: 50 },
+                { name: "B.Voc in Software Development", priority: 7, skills: ["Web Design", "Multimedia"], min_pct: 45 }
+            ]
+        },
+        "IT (Information Technology)": {
+            default_degree: "B.Sc IT (Information Technology)",
+            exams: ["University Entrance"],
+            available_skills: ["Networking", "System Admin", "Coding", "Cloud Basics", "Cyber Security"],
+            specializations: [
+                { name: "B.Sc Cloud Computing", priority: 9, skills: ["Cloud Basics", "Networking"], min_pct: 60 },
+                { name: "BCA", priority: 8, skills: ["Coding", "System Admin"], min_pct: 55 }
+            ]
+        },
+        "Hardware & Networking": {
+            default_degree: "B.Sc Hardware & Networking",
+            exams: ["University Merit", "B.Voc Entrance"],
+            available_skills: ["Networking", "Repair", "OS Installation", "Security", "Cloud Basics"],
+            specializations: [
+                { name: "B.Sc in Cloud Administration", priority: 8, skills: ["Cloud Basics", "OS Installation"], min_pct: 55 },
+                { name: "B.Voc in Network Administration", priority: 7, skills: ["Networking", "Security"], min_pct: 50 }
+            ]
+        },
+        "Data Entry": {
+            default_degree: "B.Com with Computer Applications",
+            exams: ["Merit Based"],
+            available_skills: ["Typing", "MS Office", "Accounting", "Management", "Data Processing"],
+            specializations: [
+                { name: "B.Voc in Office Management", priority: 6, skills: ["Management", "MS Office"], min_pct: 45 }
+            ]
+        },
+        "Digital Marketing": {
+            default_degree: "BBA in Digital Marketing",
+            exams: ["University Entrance", "Merit Based"],
+            available_skills: ["SEO", "Social Media", "Content Writing", "Analytics", "Graphic Design"],
+            specializations: [
+                { name: "B.A in Mass Communication", priority: 7, skills: ["Content Writing", "Social Media"], min_pct: 50 }
+            ]
+        },
+        "Tally & Accounting": {
+            default_degree: "B.Com (Computer Applications)",
+            exams: ["Merit Based"],
+            available_skills: ["Tally", "GST", "Accounting", "Taxation", "Excel"],
+            specializations: [
+                { name: "BBA in Finance", priority: 8, skills: ["Accounting", "Taxation"], min_pct: 55 }
+            ]
+        }
+    },
+    "Hospitality": {
+        "Hotel Management basics": {
+            default_degree: "Bachelor of Hotel Management (BHM)",
+            exams: ["NCHMCT JEE (Lateral)", "University Entrance"],
+            available_skills: ["Cooking", "Service", "Management", "Communication", "Baking", "Travel Knowledge"],
+            specializations: [
+                { name: "B.A in Culinary Arts", priority: 8, skills: ["Cooking", "Baking"], min_pct: 55 },
+                { name: "Bachelor of Travel & Tourism Management (BTTM)", priority: 7, skills: ["Travel Knowledge", "Communication"], min_pct: 50 },
+                { name: "B.Sc in Hospitality Studies", priority: 7, skills: ["Service", "Management"], min_pct: 50 }
+            ]
+        },
+        "Food Production": {
+            default_degree: "B.Sc in Culinary Arts",
+            exams: ["NCHMCT JEE", "University Entrance"],
+            available_skills: ["Cooking", "Menu Planning", "Hygiene", "Kitchen Mgmt"],
+            specializations: [
+                { name: "BHM (Specialization in Production)", priority: 8, skills: ["Kitchen Mgmt"], min_pct: 55 }
+            ]
+        },
+        "Bakery": {
+            default_degree: "B.Sc in Bakery & Confectionery",
+            exams: ["University Entrance"],
+            available_skills: ["Baking", "Cake Decoration", "Pastry", "Food Science"],
+            specializations: []
+        },
+        "Catering": {
+            default_degree: "B.Sc in Catering Science",
+            exams: ["Merit Based"],
+            available_skills: ["Event Catering", "Menu Planning", "Service", "Logistics"],
+            specializations: [
+                { name: "BHM", priority: 7, skills: ["Service", "Logistics"], min_pct: 50 }
+            ]
+        },
+        "Front Office": {
+            default_degree: "B.A in Hospitality Management (Front Office)",
+            exams: ["University Entrance"],
+            available_skills: ["Communication", "Reception", "Reservation Systems", "Guest Relations"],
+            specializations: [
+                { name: "BBA in Hospitality", priority: 8, skills: ["Management", "Guest Relations"], min_pct: 55 }
+            ]
+        }
+    },
+    "Design & Creative": {
+        "Fashion Design": { 
+            default_degree: "B.Des in Fashion Design", 
+            exams: ["NIFT NLEA", "AIEED", "Pearl Entrance"], 
+            available_skills: ["Sketching", "Sewing", "Trends", "Textiles", "Merchandising", "CAD"], 
+            specializations: [
+                { name: "B.F.Tech (Apparel Production)", priority: 9, skills: ["Textiles", "Sewing"], min_pct: 60 },
+                { name: "B.A in Fashion Marketing", priority: 8, skills: ["Merchandising", "Trends"], min_pct: 55 }
+            ] 
+        },
+        "Graphic Design": {
+            default_degree: "B.Des in Communication Design",
+            exams: ["NID DAT", "UCEED", "Fine Arts Entrance"],
+            available_skills: ["Photoshop", "Illustrator", "Creativity", "Drawing", "Web UI", "Animation", "Typography"],
+            specializations: [
+                { name: "B.Sc in Animation & Multimedia", priority: 8, skills: ["Animation", "Drawing"], min_pct: 55 },
+                { name: "B.Voc in Graphic Arts", priority: 7, skills: ["Photoshop", "Web UI"], min_pct: 50 }
+            ]
+        },
+        "Animation": {
+            default_degree: "B.Sc in Animation & VFX",
+            exams: ["University Entrance", "Portfolio"],
+            available_skills: ["3D Modelling", "Drawing", "Storyboarding", "VFX", "Rigging"],
+            specializations: [
+                { name: "B.Des in Interaction Design", priority: 9, skills: ["Storyboarding", "3D Modelling"], min_pct: 60 }
+            ]
+        },
+        "Photography": {
+            default_degree: "BFA in Photography",
+            exams: ["Fine Arts Entrance", "Portfolio"],
+            available_skills: ["Lighting", "Editing", "Composition", "Camera Ops", "Videography"],
+            specializations: [
+                { name: "B.Des in Visual Communication", priority: 9, skills: ["Editing", "Composition"], min_pct: 55 },
+                { name: "B.A in Mass Communication", priority: 7, skills: ["Videography", "Camera Ops"], min_pct: 50 }
+            ]
+        }
+    }
+};
+
+//  STATE VARIABLES
+let artsSelectedSkills = new Set();
+let artsAvailableSkills = [];
+let diplomaSelectedSkills = new Set();
+let diplomaAvailableSkills = [];
+
+
+//PCMB dropdowns
+const activityMap = {
+    "Medical & Allied Health Sciences": [
+        1,   // "Medical Degree"
+        2,   // "Nursing & Health Management"
+        3,   // "Diagnostic & Lab Sciences"
+        4,   // "Vision & Operation Support"
+        5,   // "Clinical & Specialized Tech"
+        6,   // "Physical & Occupational Therapy Sciences"
+        7    // "Speech & Audiology"
+    ],
+    "Pharmacy & Pharmaceutical Sciences": [
+        8,   // "Pharmacy"
+        9    // "Chemical Technology Courses"
+    ],
+    "Biotech & Life Sciences": [
+        10,  // "Core & Applied Biotechnology"
+        11,  // "Advanced & Computational Biology"
+        12,  // "Tech & Research-Based Biology"
+        13,  // "BOTANY (Expanded)"
+        14,  // "Applied Plant Biology"
+        15,  // "Agriculture-Oriented Botany"
+        16,  // "Core Zoology"
+        17,  // "Specialized Animal Studies"
+        18,  // "Applied & Veterinary-Linked Zoology"
+        19,  // "Animal Studies (Applied Biology)"
+        20,  // "Advanced Veterinary Fields"
+        21   // "Core Veterinary Degrees"
+    ],
+    "Agriculture & Forestry": [
+        22,  // "Core Agriculture Degrees"
+        23,  // "Agri-Tech & Engineering"
+        24,  // "Agricultural Business & Rural Development"
+        25,  // "Core Forestry"
+        26,  // "Applied & Conservation Forestry"
+        27   // "Technical Forestry"
+    ],
+    "Environmental & Earth Sciences": [
+        28,  // "Core Environmental Studies"
+        29,  // "Earth & Geosciences"
+        30,  // "Environmental Engineering & Tech"
+        31,  // "Applied & Research-Focused Environmental Degrees"
+        32,  // "Marine Science and AquaCulture"
+        33,  // "Geology & Planetary Science"
+        34   // "Ocean and Earth system and Space Earth combined"
+    ],
+    "Food, Nutrition & Health Sciences": [
+        35,  // "Core Nutrition"
+        36,  // "Food Technology & Processing"
+        37   // "Food Quality & Health Applied Studies"
+    ],
+    "Psychology, Human & Behavioural Sciences": [
+        38,  // "Core & Applied Psychology"
+        39,  // "Advanced Cognitive Sciences"
+        40,  // "Human Development & Research"
+        41   // "Behavioural & Crime Studies"
+    ],
+    "Forensic Science & Criminology": [
+        41   // "Behavioural & Crime Studies"
+    ],
+    "Chemistry & Chemical Engineering": [
+        // No IDs from the original list (1-75) matched this category's new strings.
+    ],
+    "Computer & Technology": [
+        42,  // "Software & Computing Engineering"
+        43,  // "AI & ML & Data Tech"
+        44,  // "Electronics & Computing Systems"
+        45,  // "Computer Applications & Sciences"
+        46,  // "Data & Analytics Sciences"
+        47   // "Hardware–Software Hybrid"
+    ],
+    "Hardware Engineering": [
+        48,  // "Core Engineering"
+        49   // "Electrical and Electronics & Instrumentation"
+    ],
+    "Aviation & Aerospace": [
+        50,  // "Engineering & Aerospace"
+        51,  // "Aviation Science"
+        52,  // "Pilot & Aviation Operation"
+        53   // "Space & Astronomy"
+    ],
+    "Design & Architecture": [
+        54,  // "Architecture & Design"
+        55   // "Design Streams"
+    ],
+    "Commerce, Business & Economics": [
+        56,  // "Business & Startups"
+        57,  // "Commerce & Accounts"
+        58,  // "Professional Management"
+        59   // "Economics & Commerce"
+    ],
+    "Law & Legal Studies": [
+        60   // "Law & Legal Studies"
+    ],
+    "Public Administration & Social Sciences": [
+        61,  // "Government Civil Services & Public Administration"
+        62,  // "Social Sciences"
+        63   // "Liberal Arts & Human Studies"
+    ],
+    "Defence & Military Studies": [
+        64,  // "Defence Technology"
+        65,  // "Military Studies"
+        66   // "Armed Forces Training Tracks"
+    ],
+    "Media, Arts & Hospitality": [
+        67,  // "Hospitality & Tourism"
+        68,  // "media and communication"
+        69   // "Social Studies & Humanities"
+    ],
+    "Sports Science & Fitness": [
+        // No IDs from the original list (1-75) matched this category's new strings.
+    ],
+    "Teaching & Education": [
+        70,  // "Integrated Teaching Degrees"
+        71,  // "Early Childhood Teaching"
+        72   // "teaching / Research"
+    ],
+    "Interdisciplinary & Hybrid Sciences": [
+        73,  // "Cognitive & Behavioural Science"
+        74,  // "Environmental & Nanotechnology"
+        75   // "Analytics & Global Studies"
+    ]
+}
+
+//PCM dropdowns
+const activityMapPCM = {
+    "Computer & Technology": [
+        42,  // "Software & Computing Engineering"
+        43,  // "AI & ML & Data Tech"
+        44,  // "Electronics & Computing Systems"
+        45,  // "Computer Applications & Sciences"
+        46,  // "Data & Analytics Sciences"
+        47   // "Hardware–Software Hybrid"
+    ],
+    "Hardware Engineering": [
+        48,  // "Core Engineering"
+        49   // "Electrical and Electronics & Instrumentation"
+    ],
+    "Aviation & Aerospace": [
+        50,  // "Engineering & Aerospace"
+        51,  // "Aviation Science"
+        52,  // "Pilot & Aviation Operation"
+        53   // "Space & Astronomy"
+    ],
+    "Design & Architecture": [
+        54,  // "Architecture & Design"
+        55   // "Design Streams"
+    ],
+    "Commerce, Business & Economics": [
+        56,  // "Business & Startups"
+        57,  // "Commerce & Accounts"
+        58,  // "Professional Management"
+        59   // "Economics & Commerce"
+    ],
+    "Law & Legal Studies": [
+        60   // "Law & Legal Studies"
+    ],
+    "Public Administration & Social Sciences": [
+        61,  // "Government Civil Services & Public Administration"
+        62,  // "Social Sciences"
+        63   // "Liberal Arts & Human Studies"
+    ],
+    "Defence & Military Studies": [
+        64,  // "Defence Technology"
+        65,  // "Military Studies"
+        66   // "Armed Forces Training Tracks"
+    ],
+    "Media, Arts & Hospitality": [
+        67,  // "Hospitality & Tourism"
+        68,  // "media and communication"
+        69   // "Social Studies & Humanities"
+    ],
+    "Sports Science & Fitness": [
+        70, // "Sports Science & Fitness"
+        71, // "Physical Education"
+        72, // "Sports Management"
+    ],
+    "Teaching & Education": [
+        73,  // "teaching ",
+        74,  // Research
+    ],    
+    "Interdisciplinary & Hybrid Sciences": [
+        75,  // "Analytics & Global Studies"
+    ]
+}
+
+//PCB Dropdowns
+const activityMapPCB = {
+    "Medical & Allied Health Sciences": [
+        1,  // Medical Degree
+        2,  // Nursing & Health Management
+        3,  // Diagnostic & Lab Sciences
+        4,  // Vision & Operation Support
+        5,  // Clinical & Specialized Tech
+        6,  // Physical & Occupational Therapy
+        7   // Speech & Audiology
+    ],
+
+    "Pharmacy & Pharmaceutical Sciences": [
+        8,  // Pharmacy
+        9   // Chemical Technology Courses
+    ],
+
+    "Biotech & Life Sciences": [
+        10, // Core & Applied Biotechnology
+        11, // Advanced & Computational Biology
+        12, // Tech & Research-Based Biology
+        13, // Botany (Expanded)
+        14, // Applied Plant Biology
+        15, // Agriculture-Oriented Botany
+        16, // Core Zoology
+        17, // Specialized Animal Studies
+        18, // Applied & Veterinary-Linked Zoology
+        19, // Animal Studies (Applied Biology)
+        20, // Advanced Veterinary Fields
+        21  // Core Veterinary Degrees
+    ],
+
+    "Agriculture & Forestry": [
+        22, // Core Agriculture Degrees
+        23, // Agri-Tech & Engineering
+        24, // Agricultural Business & Rural Development
+        25, // Core Forestry
+        26, // Applied & Conservation Forestry
+        27  // Technical Forestry
+    ],
+
+    "Environmental & Earth Sciences": [
+        28, // Core Environmental Studies
+        29, // Earth & Geosciences
+        30, // Environmental Engineering & Tech
+        31, // Applied & Research Environmental Degrees
+        32, // Marine Science & Aquaculture
+        33, // Geology & Planetary Science
+        34  // Ocean & Earth System Science
+    ],
+
+    "Food, Nutrition & Health Sciences": [
+        35, // Core Nutrition
+        36, // Food Technology & Processing
+        37  // Food Quality & Health Applied Studies
+    ],
+
+    "Psychology, Human & Behavioural Sciences": [
+        38, // Core & Applied Psychology
+        39, // Advanced Cognitive Sciences
+        40, // Human Development & Research
+        41  // Behavioural & Crime Studies
+    ],
+
+    "Forensic Science & Criminology": [
+        42, // Core Forensic Science
+        43  // Behavioural & Crime Studies (Forensic)
+    ],
+
+    "Chemistry & Chemical Engineering": [
+        44, // Core Chemical & Biochemical Sciences
+        45, // Applied Chemical Sciences
+        46, // Chemical Technology & Material Sciences
+        47, // Environmental & Industrial Safety
+        48  // Science-Based Chemistry Programs
+    ],
+
+    "Aviation & Aerospace": [
+        49  // Aviation Science
+    ],
+
+    "Design & Architecture": [
+        50  // Design Streams
+    ],
+
+    "Commerce, Business & Economics": [
+        51, // Commerce & Accounts
+        52, // Professional Management
+        53, // Economics & Commerce
+        54  // Business & Startups
+    ],
+
+    "Law & Legal Studies": [
+        55  // Law & Legal Studies
+    ],
+
+    "Public Administration & Social Sciences": [
+        56, // Government & Public Administration
+        57, // Social Sciences
+        58  // Liberal Arts & Human Studies
+    ],
+
+    "Defence & Military Studies": [
+        59  // Military Studies
+    ],
+
+    "Media, Arts & Hospitality": [
+        60, // Hospitality & Tourism
+        61, // Media & Communication
+        62  // Arts & Humanities
+    ],
+
+    "Teaching & Education": [
+        63, // Integrated Teaching Degrees
+        64, // Early Childhood Teaching
+        65  // Teaching / Research
+    ],
+
+    "Interdisciplinary & Hybrid Sciences": [
+        66, // Cognitive & Behavioural Science
+        67  // Environmental & Nanotechnology
+    ],
+
+    "Sports Science & Fitness": [
+        68  // Sports Management & Sports Science
+    ],
+
+    "Computer & Technology": [
+        69  // Tech & IT Fields
+    ]
+};
+
+//activity map texts:
+const career_interest_names = {
+    1: "Medical Degree",
+    2: "Nursing & Health Management",
+    3: "Diagnostic & Lab Sciences",
+    4: "Vision & Operation Support",
+    5: "Clinical & Specialized Tech",
+    6: "Physical & Occupational Therapy Sciences",
+    7: "Speech & Audiology",
+    8: "Pharmacy",
+    9: "Chemical Technology Courses",
+    10: "Core & Applied Biotechnology",
+    11: "Advanced & Computational Biology",
+    12: "Tech & Research-Based Biology",
+    13: "Botany",
+    14: "Applied Plant Biology",
+    15: "Agriculture-Oriented Botany",
+    16: "Core Zoology",
+    17: "Specialized Animal Studies",
+    18: "Applied & Veterinary-Linked Zoology",
+    19: "Animal Studies (Applied Biology)",
+    20: "Advanced Veterinary Fields",
+    21: "Core Veterinary Degrees",
+    22: "Core Agriculture Degrees",
+    23: "Agri-Tech & Engineering",
+    24: "Agricultural Business & Rural Development",
+    25: "Core Forestry",
+    26: "Applied & Conservation Forestry",
+    27: "Technical Forestry",
+    28: "Core Environmental Studies",
+    29: "Earth & Geosciences",
+    30: "Environmental Engineering & Tech",
+    31: "Applied & Research-Focused Environmental Degrees",
+    32: "Marine Science and AquaCulture",
+    33: "Geology & Planetary Science",
+    34: "Ocean, Earth System & Space-Earth Combined",
+    35: "Core Nutrition",
+    36: "Food Technology & Processing",
+    37: "Food Quality, Health & Applied Studies",
+    38: "Core & Applied Psychology",
+    39: "Advanced Cognitive Sciences",
+    40: "Human Development & Research",
+    41: "Behavioural & Crime Studies",
+    42: "Software & Computing Engineering",
+    43: "AI, ML & Data Tech",
+    44: "Electronics & Computing Systems",
+    45: "Computer Applications & Sciences",
+    46: "Data & Analytics Sciences",
+    47: "Hardware–Software Hybrid",
+    48: "Core Engineering",
+    49: "Electrical, Electronics & Instrumentation",
+    50: "Engineering & Aerospace",
+    51: "Aviation Science",
+    52: "Pilot and Aviation Operation",
+    53: "Space & Astronomy",
+    54: "Architecture & Design",
+    55: "Design Streams",
+    56: "Business, Commerce & Startups",
+    57: "Commerce & Accounts",
+    58: "Professional Management",
+    59: "Economics & Commerce",
+    60: "Law & Legal Studies",
+    61: "Government, Civil Services & Public Administration",
+    62: "Social Sciences",
+    63: "Liberal Arts & Human Studies",
+    64: "Defence Technology",
+    65: "Military Studies (Theory)",
+    66: "Armed Forces Training Tracks",
+    67: "Tourism, Hospitality & Travel Management",
+    68: "Media, Film & Communication",
+    69: "Arts, Humanities & Social Sciences",
+    70: "Integrated Teaching Degrees",
+    71: "Early Childhood Teaching",
+    72: "Academics / Teaching / Research",
+    73: "Cognitive & Behavioural Science",
+    74: "Environmental & Nanotechnology",
+    75: "Analytics & Global Studies"
+};
+
+//activity map PCM texts:
+const career_interest_names_pcm = {
+    42: "Software & Computing Engineering",
+    43: "AI, ML & Data Tech",
+    44: "Electronics & Computing Systems",
+    45: "Computer Applications & Sciences",
+    46: "Data & Analytics Sciences",
+    47: "Hardware–Software Hybrid",
+    48: "Core Engineering",
+    49: "Electrical, Electronics & Instrumentation",
+    50: "Engineering & Aerospace",
+    51: "Aviation Science",
+    52: "Pilot and Aviation Operation",
+    53: "Space & Astronomy",
+    54: "Architecture & Design",
+    55: "Design Streams",
+    56: "Business, Commerce & Startups",
+    57: "Commerce & Accounts",
+    58: "Professional Management",
+    59: "Economics & Commerce",
+    60: "Law & Legal Studies",
+    61: "Government, Civil Services & Public Administration",
+    62: "Social Sciences",
+    63: "Liberal Arts & Human Studies",
+    64: "Defence Technology",
+    65: "Military Studies (Theory)",
+    66: "Armed Forces Training Tracks",
+    67: "Tourism, Hospitality & Travel Management",
+    68: "Media, Film & Communication",
+    69: "Arts, Humanities & Social Sciences",
+    70:"Sports Science & Fitness",
+    71:"Physical Education",
+    72:"Sports Management",
+    73: "teaching ",
+    74: "Research",
+    75: "Analytics & Global Studies"
+};
+
+//activity map PCB texts:
+const career_interest_names_pcb = {
+    // Medical & Allied Health
+    1: "Medical Degree",
+    2: "Nursing & Health Management",
+    3: "Diagnostic & Lab Sciences",
+    4: "Vision & Operation Support",
+    5: "Clinical & Specialized Tech",
+    6: "Physical & Occupational Therapy",
+    7: "Speech & Audiology",
+
+    // Pharmacy
+    8: "Pharmacy",
+    9: "Chemical Technology Courses",
+
+    // Biotech & Life Sciences
+    10: "Core & Applied Biotechnology",
+    11: "Advanced & Computational Biology",
+    12: "Tech & Research-Based Biology",
+    13: "Botany (Expanded)",
+    14: "Applied Plant Biology",
+    15: "Agriculture-Oriented Botany",
+    16: "Core Zoology",
+    17: "Specialized Animal Studies",
+    18: "Applied & Veterinary-Linked Zoology",
+    19: "Animal Studies (Applied Biology)",
+    20: "Advanced Veterinary Fields",
+    21: "Core Veterinary Degrees",
+
+    // Agriculture & Forestry
+    22: "Core Agriculture Degrees",
+    23: "Agri-Tech & Engineering",
+    24: "Agricultural Business & Rural Development",
+    25: "Core Forestry",
+    26: "Applied & Conservation Forestry",
+    27: "Technical Forestry",
+
+    // Environmental & Earth Science
+    28: "Core Environmental Studies",
+    29: "Earth & Geosciences",
+    30: "Environmental Engineering & Tech",
+    31: "Applied & Research Environmental Degrees",
+    32: "Marine Science & Aquaculture",
+    33: "Geology & Planetary Science",
+    34: "Ocean & Earth System Science",
+
+    // Nutrition & Food
+    35: "Core Nutrition",
+    36: "Food Technology & Processing",
+    37: "Food Quality & Health Applied Studies",
+
+    // Psychology
+    38: "Core & Applied Psychology",
+    39: "Advanced Cognitive Sciences",
+    40: "Human Development & Research",
+    41: "Behavioural & Crime Studies",
+
+    // Forensic
+    42: "Core Forensic Science",
+    43: "Behavioural & Crime Studies (Forensic)",
+
+    // Chemistry
+    44: "Core Chemical & Biochemical Sciences",
+    45: "Applied Chemical Sciences",
+    46: "Chemical Technology & Material Sciences",
+    47: "Environmental & Industrial Safety",
+    48: "Science-Based Chemistry Programs",
+
+    // Aviation
+    49: "Aviation Science",
+
+    // Design
+    50: "Design Streams",
+
+    // Commerce & Business
+    51: "Commerce & Accounts",
+    52: "Professional Management",
+    53: "Economics & Commerce",
+    54: "Business & Startups",
+
+    // Law
+    55: "Law & Legal Studies",
+
+    // Public Administration
+    56: "Government & Public Administration",
+    57: "Social Sciences",
+    58: "Liberal Arts & Human Studies",
+
+    // Defence
+    59: "Military Studies",
+
+    // Media / Hospitality
+    60: "Hospitality & Tourism",
+    61: "Media & Communication",
+    62: "Arts & Humanities",
+
+    // Teaching
+    63: "Integrated Teaching Degrees",
+    64: "Early Childhood Teaching",
+    65: "Teaching / Research",
+
+    // Interdisciplinary
+    66: "Cognitive & Behavioural Science",
+    67: "Environmental & Nanotechnology",
+
+    // Sports
+    68: "Sports Management & Sports Science",
+
+    // Tech
+    69: "Tech & IT Fields"
+};
+
+
+//  Mutation Observer to detect dynamic dropdown
+const dropdownObserver = new MutationObserver(() => {
+
+    const career = document.getElementById("InterestingCareerActivity");
+    const field = document.getElementById("CareerInterest");
+
+    if (career && field && !career.dataset.listenerAdded) {
+        career.dataset.listenerAdded = "true";
+
+        career.addEventListener("change", function () {
+            const selected = this.value;
+            // 1. Get the currently selected cycle
+            const cycle = document.getElementById("scienceCycle")?.value; 
+
+            field.innerHTML = '<option value="" selected disabled>-- Select Specific Field --</option>';
+
+            // 2. Use the correct map based on the cycle
+            if (cycle === "PCM") {
+                 if (activityMapPCM[selected]) {
+                    activityMapPCM[selected].forEach(item => {
+                        field.innerHTML += `<option value="${item}">${career_interest_names_pcm[item]}</option>`;
+                    });
+                }
+            } else if (cycle === "PCB") {
+                 if (activityMapPCB[selected]) {
+                    activityMapPCB[selected].forEach(item => {
+                        field.innerHTML += `<option value="${item}">${career_interest_names_pcb[item]}</option>`;
+                    });
+                }
+            } else if (cycle === "PCMB") {
+                 if (activityMap[selected]) {
+                    activityMap[selected].forEach(item => {
+                        field.innerHTML += `<option value="${item}">${career_interest_names[item]}</option>`;
+                    });
+                }
+            }
+        });
+    }
+});
+dropdownObserver.observe(document.body, { childList: true, subtree: true });
+
+const questions = {
+    "10th": [
+        "Enter your marks for each subject:",
+        ["Kannada", "English", "Hindi", "Maths", "SocialScience", "Science"],
+        "Which is your favorite subject?"
+    ]
+};
+function loadQuestions() {
+    const category = document.getElementById("category").value;
+    const board = document.getElementById("board")?.value;
+    const box = document.getElementById("questionBox");
+    box.innerHTML = "";
+    document.getElementById("result").innerText = "";
+    document.getElementById("result").classList.remove("bg-green-100", "p-4", "border", "rounded-lg");
+    document.getElementById("boardBox").classList.add("hidden");
+    document.getElementById("resumeUpload").classList.add("hidden");
+
+    if(!category) return;
+
+    if(category === "10th") {
+        document.getElementById("boardBox").classList.remove("hidden");
+        if(!board) return;
+
+        let subjects = (board === "CBSE" || board === "ICSE") 
+            ? ["English","SecondLanguage","Maths","Science","SocialScience"] 
+            : ["Kannada","English","Hindi","Science","SocialScience","Maths"];
+
+        box.innerHTML += `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+
+        subjects.forEach((subject, index) => {
+            let maxMarks = 100;
+            // FIX: Use 'board' variable, not 'Board'
+            let minMarks = (board === "State") ? 35 : 33;
+            let id = `marks-${subject.toLowerCase().replace(/\s/g,'')}`;
+            box.innerHTML += `
+            <div>
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="${id}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter marks for ${subject}  (range: Min ${minMarks}, Max ${maxMarks})"
+                    oninput="liveValidate(this, ${minMarks}, ${maxMarks})"
+                    onkeydown="moveNext(event, ${index})">
+            </div>`;
+        });
+
+        box.innerHTML += `
+        <div class="mt-4">
+            <label class="block font-semibold mb-1">${questions["10th"][2]}</label>
+            <select id="FavoriteSubject" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>Choose your Interested Subject</option>
+                <option value="Maths">Maths</option>
+                <option value="Science">Science</option>
+                <option value="Social">Social</option>
+            </select>
+        </div>`;
+
+    } 
+    else if(category === "PU") {
+        box.innerHTML += `
+        <div class="mb-4">
+            <label class="block font-semibold mb-1">Select Your Stream:</label>
+            <select id="puStream" class="w-full p-3 border rounded-lg" required onchange="togglePuStream()">
+                <option value="" selected disabled>-- Choose Stream --</option>
+                <option value="Science">Science</option>
+                <option value="Commerce">Commerce</option>
+                <option value="Arts/Humanities">Arts/Humanities</option>
+                <option value="Diploma/Vocation">Diploma/Vocation</option>
+            </select>
+        </div>
+
+
+        <!-- Science Box -->
+        <div id="scienceCycleBox" class="mb-4 hidden">
+            <label class="block font-semibold mb-1">Select Your Cycle:</label>
+            <select id="scienceCycle" class="w-full p-3 border rounded-lg" onchange="togglePCMBSubjects()">
+                <option value="" selected disabled>-- Choose Cycle --</option>
+                <option value="PCMB">PCMB</option>
+                <option value="PCMC">PCMC</option>
+                <option value="PCB">PCB</option>
+                <option value="PCM">PCM</option>
+            </select>
+        </div>
+
+
+        <!-- Commerce Box -->
+        <div id="commerceCycleBox" class="mb-4 hidden">
+            <label class="block font-semibold mb-1">Select Your Cycle:</label>
+            <select id="commerceCycle" class="w-full p-3 border rounded-lg" onchange="toggleCommerceSubjects()">
+                <option value="" selected disabled>-- Choose Cycle --</option>
+                <option value="EBAS">EBAS</option>
+                <option value="EBACs">EBACs</option>
+                <option value="EBAH">EBAH</option>
+                <option value="EBAG">EBAG</option>
+                <option value="EBAM">EBAM</option>
+            </select>
+        </div>
+
+
+        <!-- INSERTED: Arts Box -->
+        <div id="artsBox" class="hidden mb-6">
+             <div class="mb-4">
+                <label class="block font-semibold mb-1">Overall Percentage in 12th Arts:</label>
+                <input type="number" id="artsPercentage" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter Percentage (0-100)"
+                    oninput="liveValidate(this, 35, 100)">
+            </div>
+
+            <div class="mb-4">
+                <label class="block font-semibold mb-1">Interesting Field:</label>
+                <select id="ArtsCareerInterest" class="w-full p-3 border rounded-lg bg-white" onchange="renderArtsSkills(this.value)">
+                    <option value="" selected disabled>-- Select Field --</option>
+                </select>
+            </div>
+
+            <div id="artsSkillsContainer" class="hidden relative mb-4">
+                <label class="block font-semibold mb-2">Required Skills:</label>
+                <div class="tag-input-container" onclick="document.getElementById('skillInput').focus()">
+                    <div id="selectedTags" class="flex flex-wrap gap-2"></div>
+                    <input type="text" id="skillInput" class="tag-search-input" placeholder="Select or type skills..." autocomplete="off">
+                </div>
+                <div id="skillsSuggestions" class="suggestions-list"></div>
+                <p class="text-xs text-gray-500 mt-2"> Add one or more skills to refine the recommendation.</p>
+            </div>
+        </div>
+
+
+        <!-- DIPLOMA BOX (NEW) -->
+        <div id="diplomaBox" class="hidden mb-6">
+            <div class="mb-4">
+                <label class="block font-semibold mb-1">Diploma Field:</label>
+                <select id="diplomaField" class="w-full p-3 border rounded-lg" onchange="populateDiplomaCourses(this.value)">
+                    <option value="" selected disabled>-- Select Diploma Field --</option>
+                </select>
+            </div>
+            
+            <div class="mb-4 hidden" id="diplomaCourseDiv">
+                <label class="block font-semibold mb-1">Specific Course/Trade:</label>
+                <select id="diplomaCourse" class="w-full p-3 border rounded-lg" onchange="renderDiplomaSkills(this.value)">
+                    <option value="" selected disabled>-- Select Course --</option>
+                </select>
+            </div>
+
+            <div class="mb-4 hidden" id="diplomaPercentageDiv">
+                <label class="block font-semibold mb-1">Overall Percentage/Grade:</label>
+                <input type="number" id="diplomaPercentage" class="w-full p-3 border rounded-lg" placeholder="Enter Percentage (0-100)" oninput="liveValidate(this, 35, 100)">
+            </div>
+
+            <div id="diplomaSkillsContainer" class="hidden relative mb-4">
+                <label class="block font-semibold mb-2">Select skills you possess or enjoy:</label>
+                <div class="tag-input-container" onclick="document.getElementById('diplomaSkillInput').focus()">
+                    <div id="diplomaSelectedTags" class="flex flex-wrap gap-2"></div>
+                    <input type="text" id="diplomaSkillInput" class="tag-search-input" placeholder="Select skills..." autocomplete="off">
+                </div>
+                <div id="diplomaSkillsSuggestions" class="suggestions-list"></div>
+            </div>
+        </div>
+
+        <!-- Dynamic Subjects -->
+        <div id="commerceSubjectsBox"></div>
+        <div id="pcmbSubjectsBox"></div>`;
+
+
+        // Event Listeners for Tags (Using updated filterSkills with 'type')
+        setTimeout(() => {
+            // Arts Listeners
+            const artsInput = document.getElementById('skillInput');
+            if(artsInput) {
+                artsInput.addEventListener('input', (e) => filterSkills(e.target.value, 'arts'));
+                artsInput.addEventListener('focus', () => { filterSkills("", 'arts'); document.getElementById("skillsSuggestions").classList.add("show"); });
+            }
+            
+            // Diploma Listeners
+            const diplomaInput = document.getElementById('diplomaSkillInput');
+            if(diplomaInput) {
+                diplomaInput.addEventListener('input', (e) => filterSkills(e.target.value, 'diploma'));
+                diplomaInput.addEventListener('focus', () => { filterSkills("", 'diploma'); document.getElementById("diplomaSkillsSuggestions").classList.add("show"); });
+            }
+
+            // Close Dropdowns on Click Outside
+            document.addEventListener('click', function(event) {
+                const artsContainer = document.querySelector('#artsSkillsContainer .tag-input-container');
+                const artsList = document.getElementById('skillsSuggestions');
+                if (artsContainer && artsList && !artsContainer.contains(event.target) && !artsList.contains(event.target)) {
+                    artsList.classList.remove('show');
+                }
+                const dipContainer = document.querySelector('#diplomaSkillsContainer .tag-input-container');
+                const dipList = document.getElementById('diplomaSkillsSuggestions');
+                if (dipContainer && dipList && !dipContainer.contains(event.target) && !dipList.contains(event.target)) {
+                    dipList.classList.remove('show');
+                }
+            });
+        }, 100);
+
+    }
+    else if(category === "Degree") {
+        window.location.href = "/degree";   // redirect to degree.html page
+        return;
+    } else if(category === "Unemployed") {
+        document.getElementById("resumeUpload").classList.remove("hidden");
+    }
+
+    lucide.createIcons();
+}
+function togglePuStream() {
+    const stream = document.getElementById("puStream").value;
+    const scienceBox = document.getElementById("scienceCycleBox");
+    const commerceBox = document.getElementById("commerceCycleBox");
+    const artsBox = document.getElementById("artsBox");
+    const diplomaBox = document.getElementById("diplomaBox");
+    const pcmbBox = document.getElementById("pcmbSubjectsBox");
+    const commerceSubjectsBox = document.getElementById("commerceSubjectsBox");
+
+
+    if(scienceBox) scienceBox.classList.add("hidden");
+    if(commerceBox) commerceBox.classList.add("hidden");
+    if(artsBox) artsBox.classList.add("hidden");
+    if(diplomaBox) diplomaBox.classList.add("hidden");
+    if(pcmbBox) pcmbBox.innerHTML = "";
+    if(commerceSubjectsBox) commerceSubjectsBox.innerHTML = "";
+
+
+    if (stream === "Science") {
+        if(scienceBox) scienceBox.classList.remove("hidden");
+    } 
+    else if (stream === "Commerce") {
+        if(commerceBox) commerceBox.classList.remove("hidden");
+    } 
+    else if (stream === "Arts/Humanities") { 
+        if(artsBox) { 
+            artsBox.classList.remove("hidden"); 
+            populateArtsDropdown(); 
+        } 
+    }
+    else if (stream === "Diploma/Vocation") {
+        if(diplomaBox) { 
+            diplomaBox.classList.remove("hidden"); 
+            populateDiplomaFields(); 
+        } 
+    }
+}
+
+//Diploma Logics...
+function populateDiplomaFields() {
+    const dropdown = document.getElementById("diplomaField");
+    dropdown.innerHTML = '<option value="" selected disabled>-- Select Diploma Field --</option>';
+    for (const field of Object.keys(diplomaDB)) {
+        dropdown.innerHTML += `<option value="${field}">${field}</option>`;
+    }
+}
+function populateDiplomaCourses(field) {
+    const courseDropdown = document.getElementById("diplomaCourse");
+    const courseDiv = document.getElementById("diplomaCourseDiv");
+    courseDropdown.innerHTML = '<option value="" selected disabled>-- Select Course --</option>';
+    courseDiv.classList.remove("hidden");
+    const courses = diplomaDB[field];
+    if(courses) {
+        for(const course of Object.keys(courses)) {
+            courseDropdown.innerHTML += `<option value="${course}">${course}</option>`;
+        }
+    }
+}
+function renderDiplomaSkills(courseName) {
+    const field = document.getElementById("diplomaField").value;
+    const container = document.getElementById("diplomaSkillsContainer");
+    const tagsContainer = document.getElementById("diplomaSelectedTags");
+    const percentDiv = document.getElementById("diplomaPercentageDiv");
+
+    diplomaSelectedSkills.clear();
+    tagsContainer.innerHTML = "";
+    document.getElementById("diplomaSkillInput").value = "";
+    
+    container.classList.remove("hidden");
+    percentDiv.classList.remove("hidden");
+
+    if(!field || !courseName || !diplomaDB[field][courseName]) return;
+
+    diplomaAvailableSkills = diplomaDB[field][courseName].available_skills;
+    if(!diplomaAvailableSkills) diplomaAvailableSkills = [];
+    diplomaAvailableSkills.sort();
+}
+function calculateDiplomaResult() {
+    const field = document.getElementById("diplomaField").value;
+    const course = document.getElementById("diplomaCourse").value;
+    const percentageInput = document.getElementById("diplomaPercentage");
+    
+    if(!field || !course) return { error: "Please select your Diploma Field and Course." };
+
+    const pct = parseFloat(percentageInput.value);
+    if (!percentageInput.value || isNaN(pct) || pct < 35 || pct > 100) {
+        percentageInput.classList.add("invalid-input");
+        return { error: "Please enter a valid percentage (35-100)." };
+    }
+
+    const data = diplomaDB[field][course];
+    
+    // --- SPECIALIZATION LOGIC ---
+    // Default to the generic degree
+    let bestMatch = data.default_degree;
+    let maxScore = -1;
+    let advice = "";
+
+    if(data.specializations && data.specializations.length > 0) {
+        // Check specializations
+        data.specializations.forEach(spec => {
+            let matchCount = 0;
+            spec.skills.forEach(s => {
+                if (diplomaSelectedSkills.has(s)) matchCount++;
+            });
+
+            // If eligibility met AND this specialization has more matching skills than current best
+            if (pct >= spec.min_pct && matchCount > maxScore) {
+                maxScore = matchCount;
+                bestMatch = spec.name;
+                if (spec.note) advice = spec.note; 
+            }
+        });
+    }
+
+    // Fallback Advice
+    if (!advice && maxScore <= 0) {
+        if (diplomaSelectedSkills.size === 0) {
+            advice = "Based on your diploma, this is the standard progression. Select skills to see specialized options.";
+        } else {
+            advice = "Your selected skills are diverse. This degree offers the broadest foundation for you.";
+        }
+    } else if (!advice) {
+        advice = `Great match! Your skills in <b>${Array.from(diplomaSelectedSkills).join(", ")}</b> align perfectly with this specialization.`;
+    }
+
+    return {
+        degree: bestMatch,
+        exams: data.exams.join(", "),
+        advice: advice
+    };
+}
+
+
+// Arts Logic...
+function populateArtsDropdown() {
+    const dropdown = document.getElementById("ArtsCareerInterest");
+    dropdown.innerHTML = '<option value="" selected disabled>-- Select Interesting Field --</option>';
+    for (const fieldName of Object.keys(artsFieldsDB)) {
+        const displayName = fieldName.replace(/^\d+\.\s*/, '');
+        dropdown.innerHTML += `<option value="${fieldName}">${displayName}</option>`;
+    }
+}
+function renderArtsSkills(fieldName) {
+    const container = document.getElementById("artsSkillsContainer");
+    const tagsContainer = document.getElementById("selectedTags");
+    
+    artsSelectedSkills.clear();
+    tagsContainer.innerHTML = "";
+    document.getElementById("skillInput").value = "";
+    container.classList.remove("hidden");
+
+    const degrees = artsFieldsDB[fieldName];
+    if(!degrees) return;
+
+    const uniqueSkills = new Set();
+    degrees.forEach(d => d.skills.forEach(s => uniqueSkills.add(s)));
+    artsAvailableSkills = Array.from(uniqueSkills).sort();
+
+    filterSkills(""); 
+}
+function calculateArtsResult() {
+    const fieldName = document.getElementById("ArtsCareerInterest").value;
+    const percentageInput = document.getElementById("artsPercentage");
+
+    if (!fieldName || !artsFieldsDB[fieldName]) return { error: "Please select a valid Arts field." };
+    
+    const pct = parseFloat(percentageInput.value);
+    if (!percentageInput.value || isNaN(pct) || pct < 35 || pct > 100) {
+        percentageInput.classList.add("invalid-input");
+        return { error: "Please enter a valid percentage (35-100)." };
+    }
+
+    if (artsSelectedSkills.size === 0) return { error: "Please select at least one skill." };
+    
+    const candidates = artsFieldsDB[fieldName];
+    const scoredCandidates = candidates.map(deg => {
+        let score = 0;
+        deg.skills.forEach(skill => {
+            if (artsSelectedSkills.has(skill)) score += 5;
+        });
+        const priorityBoost = (deg.priority || 5) / 100; 
+        score += priorityBoost;
+        if (pct >= 85 && deg.priority >= 9 && score >= 1) {
+            score += 2.0; 
+        }
+        return { ...deg, score: score };
+    });
+
+    scoredCandidates.sort((a, b) => b.score - a.score);
+    let winner = scoredCandidates[0];
+    
+    let degreeName = winner.name;
+    let exams = winner.exams ? winner.exams.join(", ") : "None";
+
+    if (pct < 45) {
+        if (winner.name.includes("Diploma")) {
+            degreeName = winner.name;
+        } else {
+            degreeName = "Diploma/Certificate in " + fieldName.replace(/^\d+\.\s*/, '');
+        }
+    }
+
+    const allDegreeSkills = winner.skills;
+    const acquiredSkills = allDegreeSkills.filter(s => artsSelectedSkills.has(s));
+    const skillsToImprove = allDegreeSkills.filter(s => !artsSelectedSkills.has(s));
+    let skillAdvice = "";
+
+    if (acquiredSkills.length > 0 && skillsToImprove.length > 0) {
+        skillAdvice = `You have very good skills in <b>${acquiredSkills.join(", ")}</b>. Along with these, try to develop <b>${skillsToImprove.join(", ")}</b> to ensure a strong foundation for this degree.`;
+    } else if (acquiredSkills.length > 0 && skillsToImprove.length === 0) {
+        skillAdvice = `You have an excellent skill set with <b>${acquiredSkills.join(", ")}</b>. Focus on advanced internships and real-world application to excel further.`;
+    } else {
+        skillAdvice = `To succeed in this field, focus on developing these key skills: <b>${skillsToImprove.join(", ")}</b>.`;
+    }
+
+    return { degree: degreeName, skillAdvice: skillAdvice, exams: exams };
+}
+
+
+//  Input Tags... for arts + diploma
+
+function filterSkills(query, type) {
+    const listId = type === 'arts' ? "skillsSuggestions" : "diplomaSkillsSuggestions";
+    const available = type === 'arts' ? artsAvailableSkills : diplomaAvailableSkills;
+    const selected = type === 'arts' ? artsSelectedSkills : diplomaSelectedSkills;
+    const list = document.getElementById(listId);
+    
+    list.innerHTML = "";
+    const lowerQuery = query.toLowerCase();
+    const filtered = available.filter(s => s.toLowerCase().includes(lowerQuery) && !selected.has(s));
+
+    if(filtered.length === 0) {
+        if(query === "" && available.length > 0 && selected.size === available.length) {
+             const div = document.createElement("div");
+             div.className = "suggestion-item text-gray-400 italic cursor-default";
+             div.innerText = "All skills selected";
+             list.appendChild(div);
+             list.classList.add("show");
+             return;
+        }
+        list.classList.remove("show");
+        return;
+    }
+    filtered.forEach(skill => {
+        const div = document.createElement("div");
+        div.className = "suggestion-item";
+        div.innerText = skill;
+        div.addEventListener('mousedown', (e) => { e.preventDefault(); addTag(skill, type); });
+        list.appendChild(div);
+    });
+    list.classList.add("show");
+}
+function addTag(skill, type) {
+    const selectedSet = type === 'arts' ? artsSelectedSkills : diplomaSelectedSkills;
+    const tagsContainerId = type === 'arts' ? "selectedTags" : "diplomaSelectedTags";
+    const inputId = type === 'arts' ? "skillInput" : "diplomaSkillInput";
+
+    selectedSet.add(skill);
+    const tagsContainer = document.getElementById(tagsContainerId);
+    const tag = document.createElement("div");
+    tag.className = "tag-pill";
+    tag.innerHTML = `${skill} <span class="tag-remove" onclick="removeTag('${skill}', this, '${type}')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>`;
+    tagsContainer.appendChild(tag);
+    
+    const input = document.getElementById(inputId);
+    input.value = "";
+    input.focus();
+    filterSkills("", type); 
+}
+function removeTag(skill, element, type) {
+    const selectedSet = type === 'arts' ? artsSelectedSkills : diplomaSelectedSkills;
+    const inputId = type === 'arts' ? "skillInput" : "diplomaSkillInput";
+    selectedSet.delete(skill);
+    element.parentElement.remove();
+    const input = document.getElementById(inputId);
+    input.focus();
+}
+
+
+//Science Subjects...
+function togglePCMBSubjects() {
+    const cycle = document.getElementById("scienceCycle").value;
+    const pcmbBox = document.getElementById("pcmbSubjectsBox");
+
+    // PCMB Stream
+    if (cycle === "PCMB") {
+        
+        const subjects = ["Physics","Chemistry","Mathematics","Biology","English","Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject,index)=>{
+            html += `
+            <div>
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subject.toLowerCase().replace(/\s+/g,'')}"
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks  (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${subject.toLowerCase().includes('second')})"
+                    onkeydown="moveNext(event, ${index})">
+            </div>`;
+        });
+
+        html += `
+        <div class="mt-4">
+            <label class="block font-semibold mb-1">Career Interest:</label>
+            <select id="InterestingCareerActivity" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+
+                <option value="Medical & Allied Health Sciences">Medical & Allied Health Sciences</option>
+                <option value="Pharmacy & Pharmaceutical Sciences">Pharmacy & Pharmaceutical Sciences</option>
+                <option value="Biotech & Life Sciences">Biotech & Life Sciences</option>
+                <option value="Agriculture & Forestry">Agriculture & Forestry</option>
+                <option value="Environmental & Earth Sciences">Environmental & Earth Sciences</option>
+                <option value="Food, Nutrition & Health Sciences">Food, Nutrition & Health Sciences</option>
+                <option value="Psychology, Human & Behavioural Sciences">Psychology, Human & Behavioural Sciences</option>
+                <option value="Forensic Science & Criminology">Forensic Science & Criminology</option>
+                <option value="Chemistry & Chemical Engineering">Chemistry & Chemical Engineering</option>
+                <option value="Computer & Technology">Computer & Technology</option>
+                <option value="Hardware Engineering">Hardware Engineering</option>
+                <option value="Aviation & Aerospace">Aviation & Aerospace</option>
+                <option value="Design & Architecture">Design & Architecture</option>
+                <option value="Commerce, Business & Economics">Commerce, Business & Economics</option>
+                <option value="Public Administration & Social Sciences">Public Administration & Social Sciences</option>
+                <option value="Defence & Military Studies">Defence & Military Studies</option>
+                <option value="Media, Arts & Hospitality">Media, Arts & Hospitality</option>
+                <option value="Sports Science & Fitness">Sports Science & Fitness</option>
+                <option value="Teaching & Education">Teaching & Education</option>
+                <option value="Interdisciplinary & Hybrid Sciences">Interdisciplinary & Hybrid Sciences</option>
+            </select>
+        </div>
+
+        <div class="mt-4">
+            <label for="CareerInterest" class="block font-semibold mb-1">Interesting Field:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Interesing Career Field --</option>
+
+            </select>
+        </div>`;    
+        pcmbBox.innerHTML = html;
+    } 
+    
+    // PCM Stream
+    else if (cycle === "PCM") {
+
+        const subjects = [
+            {name:"Physics", optional:false},
+            {name:"Chemistry", optional:false},
+            {name:"Mathematics", optional:false},
+            {name:"English", optional:false},
+            {name:"Second Language", optional:true}
+        ];
+
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject (33–100):</div>`;
+
+        subjects.forEach((s, index) => {
+            const id = "marks-" + s.name.toLowerCase().replace(/\s+/g, '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${s.name} Marks :</label>
+                <input type="number"
+                    id="${id}"
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${s.name} marks"
+                    oninput="liveValidate(this,33,100,${s.optional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${s.optional ? "" : "required"}>
+            </div>`;
+        });
+
+        // MAIN PCM CAREER CATEGORY (REQUIRED)
+        html += `
+        <div class="mt-4">
+            <label class="block font-semibold mb-2">Career Interest:</label>
+            <select id="InterestingCareerActivity" class="w-full p-3 border rounded-lg" required>
+                <option value="" disabled selected>-- Select Career Interest --</option>
+                <option value="Computer & Technology">Computer & Technology</option>
+                <option value="Hardware Engineering">Hardware Engineering</option>
+                <option value="Aviation & Aerospace">Aviation & Aerospace</option>
+                <option value="Design & Architecture">Design & Architecture</option>
+                <option value="Commerce, Business & Economics">Commerce, Business & Economics</option>
+                <option value="Public Administration & Social Sciences">Public Administration & Social Sciences</option>
+                <option value="Defence & Military Studies">Defence & Military Studies</option>
+                <option value="Media, Arts & Hospitality">Media, Arts & Hospitality</option>
+                <option value="Sports Science & Fitness">Sports Science & Fitness</option>
+                <option value="Teaching & Education">Teaching & Education</option>
+                <option value="Interdisciplinary & Hybrid Sciences">Interdisciplinary Analytics</option>
+            </select>
+        </div>
+
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Specific Field:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" disabled selected>-- Select Specific Field --</option>
+            </select>
+        </div>`;
+
+        pcmbBox.innerHTML = html;
+    }
+
+    //PCB stream
+    else if (cycle === "PCB") {
+        const subjects = [
+            {name:"Physics", optional:false},
+            {name:"Chemistry", optional:false},
+            {name:"Biology", optional:false},
+            {name:"English", optional:false},
+            {name:"Second Language", optional:true}
+        ];
+
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject (33–100):</div>`;
+
+        subjects.forEach((s, index) => {
+            const id = "marks-" + s.name.toLowerCase().replace(/\s+/g, '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${s.name} Marks :</label>
+                <input type="number"
+                    id="${id}"
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${s.name} marks"
+                    oninput="liveValidate(this,33,100,${s.optional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${s.optional ? "" : "required"}>
+            </div>`;
+        });
+
+        /* MAIN PCB CAREER CATEGORY */
+        html += `
+        <div class="mt-4">
+            <label class="block font-semibold mb-2">Career Interest:</label>
+            <select id="InterestingCareerActivity" class="w-full p-3 border rounded-lg" required>
+                <option value="" disabled selected>-- Select Career Interest --</option>
+
+                <option value="Medical & Allied Health Sciences">Medical & Allied Health Sciences</option>
+                <option value="Pharmacy & Pharmaceutical Sciences">Pharmacy & Pharmaceutical Sciences</option>
+                <option value="Biotech & Life Sciences">Biotech & Life Sciences</option>
+                <option value="Agriculture & Forestry">Agriculture & Forestry</option>
+                <option value="Environmental & Earth Sciences">Environmental & Earth Sciences</option>
+                <option value="Food, Nutrition & Health Sciences">Food, Nutrition & Health Sciences</option>
+                <option value="Psychology, Human & Behavioural Sciences">Psychology, Human & Behavioural Sciences</option>
+                <option value="Forensic Science & Criminology">Forensic Science & Criminology</option>
+                <option value="Chemistry & Chemical Engineering">Chemistry & Chemical Engineering</option>
+                <option value="Aviation & Aerospace">Aviation & Aerospace</option>
+                <option value="Design & Architecture">Design & Architecture</option>
+                <option value="Commerce, Business & Economics">Commerce, Business & Economics</option>
+                <option value="Law & Legal Studies">Law & Legal Studies</option>
+                <option value="Public Administration & Social Sciences">Public Administration & Social Sciences</option>
+                <option value="Defence & Military Studies">Defence & Military Studies</option>
+                <option value="Media, Arts & Hospitality">Media, Arts & Hospitality</option>
+                <option value="Teaching & Education">Teaching & Education</option>
+                <option value="Interdisciplinary & Hybrid Sciences">Interdisciplinary & Hybrid Sciences</option>
+                <option value="Sports Science & Fitness">Sports Science & Fitness</option>
+                <option value="Computer & Technology">Computer & Technology</option>
+            </select>
+        </div>
+
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Specific Field:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" disabled selected>-- Select Specific Career Field --</option>
+            </select>
+        </div>`;
+
+        pcmbBox.innerHTML = html;
+    }
+
+    //PCMC Stream
+    else if (cycle === "PCMC") {
+    const subjects = [
+        "Physics",
+        "Chemistry",
+        "Maths",
+        "Computer Science",
+        "English",
+        "Second Language"
+    ];
+
+    let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+    
+    // subject input fields
+    subjects.forEach((subject, index) => {
+        const required = subject === "Second Language" ? "" : "required"; // make 2nd lang optional
+        // FIX: Use 'computerscience' for the ID to match backend
+        const subjectId = subject.toLowerCase().replace(/\s/g, '');
+        html += `
+        <div class="mb-3">
+            <label class="block font-semibold mb-1">${subject} Marks :</label>
+            <input type="number" id="marks-${subjectId}" 
+                class="w-full p-3 border rounded-lg"
+                placeholder="Enter ${subject} marks (range: 33 - 100)"
+                oninput="liveValidate(this,33,100,${!required})"
+                onkeydown="moveNext(event, ${index})"
+                ${required}>
+        </div>`;
+    });
+
+    // skills section
+    const skills = [
+        "ProblemSolving",
+        "Communication",
+        "Teamwork_and_Leadership",
+        "Creativity",
+        "CriticalThinking"
+    ];
+
+    html += `<div class="font-semibold mt-6 mb-2">Rate your skills (1 = Low, 5 = High): <span class="text-red-500">*</span></div>`;
+
+    skills.forEach(skill => {
+        const label = skill.replace(/_/g, " ");
+        html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-2">${label} <span class="text-red-500">*</span></label>
+                <div id="${skill}_buttons" class="flex gap-2">
+                    ${[1,2,3,4,5].map(num => `
+                    <button type="button" 
+                        class="skill-btn px-3 py-2 border rounded-lg bg-gray-200 hover:bg-blue-100"
+                        onclick="selectSkill('${skill}', ${num})">${num}</button>
+                    `).join('')}
+                </div>
+                <input type="hidden" id="${skill}" value="">
+                <p id="${skill}_error" class="text-red-500 text-sm hidden">Please rate this skill (1–5)</p>
+            </div>`;
+    });
+
+    
+
+    // Career Interest
+    html += `
+    <div class="mt-4 mb-6">
+        <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+        <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+            <option value="" selected disabled>-- Select Career Interest --</option>
+            <option value="Academics / Teaching / Research">Academics / Teaching / Research</option>
+            <option value="Architecture & Building Design">Architecture & Building Design</option>
+            <option value="Arts">Arts</option>
+            <option value="Aviation & Pilot">Aviation & Pilot</option>
+            <option value="Business & Startups">Business & Startups</option>
+            <option value="Chemical Engineering">Chemical Engineering</option>
+            <option value="Computer & Technology">Computer & Technology</option>
+            <option value="Data & Analytics">Data & Analytics</option>
+            <option value="Defence & Army">Defence & Army</option>
+            <option value="Design & Creativity">Design & Creativity</option>
+            <option value="Environment & Energy">Environment & Energy</option>
+            <option value="Government & Civil Services">Government & Civil Services</option>
+            <option value="Hardware & Core Engineering">Hardware & Core Engineering</option>
+            <option value="Hardware & Software (Both)">Hardware & Software (Both)</option>
+            <option value="Law & Legal Studies">Law & Legal Studies</option>
+            <option value="Marine & Ocean Studies">Marine & Ocean Studies</option>
+            <option value="Media">Media</option>
+            <option value="Space & Astronomy">Space & Astronomy</option>
+            <option value="Sports & Analytics">Sports & Analytics</option>
+        </select>
+    </div>`;
+
+    pcmbBox.innerHTML = html;
+    } else {
+        pcmbBox.innerHTML = "";
+    }
+}
+
+//Commerce Subjects
+function toggleCommerceSubjects() {
+    const cycle = document.getElementById("commerceCycle").value;
+    const commerceBox = document.getElementById("commerceSubjectsBox");
+
+    if (!cycle) {
+        commerceBox.innerHTML = "";
+        return;
+    }
+
+    // EBAS Cycle
+    if (cycle === "EBAS") {
+        const subjects = ["Economics", "Business", "Accountancy", "Statistics", "English", "Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject, index) => {
+            const isOptional = subject.toLowerCase().includes("second language");
+            const subjectId = subject.toLowerCase().replace(/\s/g, '').replace('(optional)', '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subjectId}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${isOptional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${isOptional ? "" : "required"}>
+            </div>`;
+        });
+        html += `
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+                <option value="ACCOUNTING & FINANCE">Accounting & Finance</option>
+                <option value="BANKING & FINANCIAL SERVICES">Banking & Financial Services</option>
+                <option value="BUSINESS & MANAGEMENT">Business & Management</option>
+                <option value="DATA & ANALYTICS">Data & Analytics</option>
+                <option value="ECONOMICS">Economics</option>
+                <option value="LAW & LEGAL STUDIES">Law & Legal Studies</option>
+                <option value="PROFESSIONAL CHARTERED">Professional Chartered</option>
+                <option value="ARTS & CREATIVE">Arts & Creative</option>
+                <option value="HOSPITALITY, TRAVEL & EVENT MANAGEMENT">Hospitality, Travel & Event Management</option>
+                <option value="TECH & DIGITAL COMMERCE">Tech & Digital Commerce</option>
+                <option value="DEFENCE & GOVERNMENT">Defence & Government</option>
+                <option value="GOVERNMENT & CIVIL SERVICES">Government & Civil Services</option>
+                <option value="REAL ESTATE & INFRASTRUCTURE MANAGEMENT">Real Estate & Infrastructure Management</option>
+                <option value="MEDIA, FILM & ENTERTAINMENT BUSINESS">Media, Film & Entertainment Business</option>
+                <option value="ENTREPRENEURSHIP & FAMILY BUSINESS">Entrepreneurship & Family Business</option>
+                <option value="EDUCATION & EDTECH MANAGEMENT">Education & EdTech Management</option>
+                <option value="INTERNATIONAL RELATIONS & GLOBAL BUSINESS">International Relations & Global Business</option>
+                <option value="INVESTMENT, BANKING & FINANCIAL MARKETS">Investment, Banking & Financial Markets</option>
+                <option value="INSURANCE, RISK & WEALTH MANAGEMENT">Insurance, Risk & Wealth Management</option>
+                <option value="FINTECH, BLOCKCHAIN & DIGITAL FINANCE">FinTech, Blockchain & Digital Finance</option>
+                <option value="PSYCHOLOGY & BEHAVIOR ANALYTICS">Psychology & Behavior Analytics</option>
+                <option value="TAXATION, AUDITING & COMPLIANCE STUDIES">Taxation, Auditing & Compliance Studies</option>
+                <option value="SPORTS & ANALYTICS">Sports & Analytics</option>
+                <option value="LANGUAGE & MEDIA FIELD">Language & Media Field</option>
+                <option value="CULTURAL TOURISM & HERITAGE MANAGEMENT">Cultural Tourism & Heritage Management</option>
+            </select>
+        </div>`;
+        commerceBox.innerHTML = html;
+    }
+
+    // EBACs Cycle
+    else if (cycle === "EBACs") {
+        const subjects = ["Economics", "Business", "Accountancy", "Computer Science", "English", "Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject, index) => {
+            const isOptional = subject.toLowerCase().includes("second language");
+            const subjectId = subject.toLowerCase().replace(/\s/g, '').replace('(optional)', '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subjectId}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${isOptional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${isOptional ? "" : "required"}>
+            </div>`;
+        });
+        html += `
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+                <option value="Accounting & Finance">Accounting & Finance</option>
+                <option value="Banking & Financial Services">Banking & Financial Services</option>
+                <option value="Business Analytics & Fintech">Business Analytics & Fintech</option>
+                <option value="Business & Management">Business & Management</option>
+                <option value="Economics & Data Analytics">Economics & Data Analytics</option>
+                <option value="Computer Applications & Information Systems">Computer Applications & Information Systems</option>
+                <option value="Entrepreneurship & Startups">Entrepreneurship & Startups</option>
+                <option value="Digital Marketing & E-Commerce">Digital Marketing & E-Commerce</option>
+                <option value="Investment & Stock Market Field">Investment & Stock Market Field</option>
+                <option value="Corporate Law">Corporate Law</option>
+                <option value="International Business & Trade">International Business & Trade</option>
+                <option value="Artificial Intelligence in Business">Artificial Intelligence in Business</option>
+                <option value="Cyber Security & Financial Tech Systems">Cyber Security & Financial Tech Systems</option>
+                <option value="Cloud Computing & Business Systems">Cloud Computing & Business Systems</option>
+                <option value="UI/UX Design & Digital Media">UI/UX Design & Digital Media</option>
+                <option value="Business Technology & Innovation">Business Technology & Innovation</option>
+                <option value="Education & Teaching (Tech + Commerce)">Education & Teaching (Tech + Commerce)</option>
+                <option value="Public Policy & Governance">Public Policy & Governance</option>
+                <option value="Liberal Arts & Interdisciplinary Studies">Liberal Arts & Interdisciplinary Studies</option>
+                <option value="Blockchain, Crypto & Digital Finance">Blockchain, Crypto & Digital Finance</option>
+                <option value="Game Design & Business Gaming Analytics">Game Design & Business Gaming Analytics</option>
+                <option value="Language & Media Field">Language & Media Field</option>
+                <option value="Defence & Government">Defence & Government</option>
+            </select>
+        </div>`;
+        commerceBox.innerHTML = html;
+    }
+
+    // EBAH Cycle
+    else if (cycle === "EBAH") {
+        const subjects = ["Economics", "Business", "Accountancy", "History", "English", "Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject, index) => {
+            const isOptional = subject.toLowerCase().includes("second language");
+            const subjectId = subject.toLowerCase().replace(/\s/g, '').replace('(optional)', '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subjectId}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${isOptional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${isOptional ? "" : "required"}>
+            </div>`;
+        });
+        html += `
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+                <option value="ACCOUNTING">Accounting</option>
+                <option value="BANKING">Banking</option>
+                <option value="FINANCIAL STUDIES">Financial Studies</option>
+                <option value="MANAGEMENT & BUSINESS">Management & Business</option>
+                <option value="ECONOMICS & ANALYTICS">Economics & Analytics</option>
+                <option value="LAW & LEGAL STUDIES">Law & Legal Studies</option>
+                <option value="ARTS FIELD">Arts</option>
+                <option value="HUMANITIES FIELD">Humanities</option>
+                <option value="MEDIA & COMMUNICATION">Media & Communication</option>
+                <option value="HOSPITALITY, TOURISM & EVENT MANAGEMENT">Hospitality, Tourism & Events</option>
+                <option value="TECH & DIGITAL COMMERCE">Technology & Digital Commerce</option>
+                <option value="DEFENCE FIELD">Defence</option>
+                <option value="GOVERNMENT & CIVIL SERVICES FIELD">Government & Civil Services</option>
+                <option value="SPORTS & PHYSICAL EDUCATION FIELD">Sports & Physical Education</option>
+                <option value="INVESTMENT & STOCK MARKET FIELD">Investment & Stock Market</option>
+                <option value="ENTREPRENEURSHIP & FAMILY BUSINESS">Entrepreneurship & Family Business</option>
+                <option value="MARKETING & BRANDING FIELD">Marketing & Branding</option>
+                <option value="DEVELOPMENT & SOCIAL SCIENCE FIELD">Development & Social Sciences</option>
+                <option value="INDUSTRIAL & BUSINESS ECONOMICS">Industrial & Business Economics</option>
+                <option value="EDUCATION & TEACHING FIELD">Education & Teaching</option>
+                <option value="PUBLIC POLICY & GOVERNANCE">Public Policy & Governance</option>
+            </select>
+        </div>`;
+        commerceBox.innerHTML = html;
+    }
+
+    // EBAG Cycle
+    else if (cycle === "EBAG") {
+        const subjects = ["Economics", "Business", "Accountancy", "Geography", "English", "Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject, index) => {
+            const isOptional = subject.toLowerCase().includes("second language");
+            const subjectId = subject.toLowerCase().replace(/\s/g, '').replace('(optional)', '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subjectId}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${isOptional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${isOptional ? "" : "required"}>
+            </div>`;
+        });
+        html += `
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+                <option value="ACCOUNTING & FINANCE">Accounting & Finance</option>
+                <option value="BANKING & FINANCIAL SERVICES">Banking & Financial Services</option>
+                <option value="BUSINESS & MANAGEMENT">Business & Management</option>
+                <option value="ENTREPRENEURSHIP & FAMILY BUSINESS">Entrepreneurship & Family Business</option>
+                <option value="GEOGRAPHY & ENVIRONMENTAL STUDIES">Geography & Environmental Studies</option>
+                <option value="TOURISM, TRAVEL & HOSPITALITY">Tourism, Travel & Hospitality</option>
+                <option value="MEDIA, COMMUNICATION & JOURNALISM">Media, Communication & Journalism</option>
+                <option value="LAW & GOVERNANCE">Law & Governance</option>
+                <option value="PUBLIC POLICY & ADMINISTRATION">Public Policy & Administration</option>
+                <option value="EDUCATION & TEACHING">Education & Teaching</option>
+                <option value="PSYCHOLOGY, SOCIOLOGY & SOCIAL WORK">Psychology, Sociology & Social Work</option>
+                <option value="PERFORMING ARTS & CULTURAL STUDIES">Performing Arts & Cultural Studies</option>
+                <option value="CIVIL SERVICES & ADMINISTRATIVE STUDIES">Civil Services & Administrative Studies</option>
+                <option value="ENVIRONMENTAL MANAGEMENT & SUSTAINABILITY">Environmental Management & Sustainability</option>
+                <option value="INTERNATIONAL STUDIES & GLOBAL RELATIONS">International Studies & Global Relations</option>
+                <option value="CORPORATE STUDIES & BUSINESS ADMINISTRATION">Corporate Studies & Business Administration</option>
+                <option value="DESIGN & VISUAL ARTS">Design & Visual Arts</option>
+                <option value="LANGUAGE & LITERATURE FIELD">Language & Literature Field</option>
+                <option value="DEFENCE & STRATEGIC STUDIES">Defence & Strategic Studies</option>
+                <option value="POLITICAL SCIENCE & GOVERNANCE">Political Science & Governance</option>
+                <option value="PUBLIC ADMINISTRATION & POLICY STUDIES">Public Administration & Policy Studies</option>
+                <option value="GEOGRAPHY & DEFENCE GEOPOLITICS">Geography & Defence Geopolitics</option>
+                <option value="INTERNATIONAL RELATIONS & GLOBAL SECURITY">International Relations & Global Security</option>
+                <option value="SOCIOLOGY & HUMAN BEHAVIOUR IN DEFENCE">Sociology & Human Behaviour in Defence</option>
+            </select>
+        </div>`;
+        commerceBox.innerHTML = html;
+    }
+
+    // EBAM Cycle
+    else if (cycle === "EBAM") {
+        const subjects = ["Economics", "Business", "Accountancy", "Mathematics", "English", "Second Language (Optional)"];
+        let html = `<div class="font-semibold mb-2">Enter your marks for each subject:</div>`;
+        subjects.forEach((subject, index) => {
+            const isOptional = subject.toLowerCase().includes("second language");
+            const subjectId = subject.toLowerCase().replace(/\s/g, '').replace('(optional)', '');
+            html += `
+            <div class="mb-3">
+                <label class="block font-semibold mb-1">${subject} Marks :</label>
+                <input type="number" id="marks-${subjectId}" 
+                    class="w-full p-3 border rounded-lg"
+                    placeholder="Enter ${subject} marks (range: 33 - 100)"
+                    oninput="liveValidate(this,33,100,${isOptional})"
+                    onkeydown="moveNext(event, ${index})"
+                    ${isOptional ? "" : "required"}>
+            </div>`;
+        });
+        html += `
+        <div class="mt-4 mb-6">
+            <label class="block font-semibold mb-1">Select Your Career Interest:</label>
+            <select id="CareerInterest" class="w-full p-3 border rounded-lg" required>
+                <option value="" selected disabled>-- Select Career Interest --</option>
+                <option value="ACCOUNTING & FINANCE">Accounting & Finance</option>
+                <option value="BANKING & FINANCIAL SERVICES">Banking & Financial Services</option>
+                <option value="BUSINESS & MANAGEMENT">Business & Management</option>
+                <option value="ENTREPRENEURSHIP & FAMILY BUSINESS">Entrepreneurship & Family Business</option>
+                <option value="ECONOMICS & STATISTICS">Economics & Statistics</option>
+                <option value="DATA SCIENCE & ANALYTICS">Data Science & Analytics</option>
+                <option value="ACTUARIAL & QUANTITATIVE FINANCE">Actuarial & Quantitative Finance</option>
+                <option value="COMMERCE & CORPORATE STUDIES">Commerce & Corporate Studies</option>
+                <option value="LAW & GOVERNANCE">Law & Governance</option>
+                <option value="INTERNATIONAL BUSINESS & TRADE">International Business & Trade</option>
+                <option value="FINTECH & MODERN COMMERCE">Fintech & Modern Commerce</option>
+                <option value="PROFESSIONAL & CHARTERED FIELDS">Professional & Chartered Fields</option>
+                <option value="DEFENCE & GOVERNMENT SERVICES">Defence & Government Services</option>
+                <option value="PUBLIC POLICY & ADMINISTRATION">Public Policy & Administration</option>
+                <option value="MARKETING, COMMUNICATION & MEDIA">Marketing, Communication & Media</option>
+            </select>
+        </div>`;
+        commerceBox.innerHTML = html;
+    }
+
+    else {
+        commerceBox.innerHTML = "";
+    }
+}
+
+// marks validation
+function validateMarks() {
+    let valid = true;
+    const marksInputs = document.querySelectorAll('[id^="marks-"]');
+    marksInputs.forEach(input => {
+        if (input.id.toLowerCase().includes("secondlanguage")) return; // skip 2nd lang
+        const val = parseInt(input.value);
+        if (isNaN(val) || val < 33 || val > 100) {
+            input.classList.add("invalid-input");
+            valid = false;
+        } else {
+            input.classList.remove("border-red-500");
+        }
+    });
+    return valid;
+}
+
+//Live Validation
+function liveValidate(input, min, max, optional = false) {
+    // FIX: Check for optional (empty) value first
+    if (optional && input.value.trim() === "") {
+        let oldWarning = input.nextElementSibling;
+        if (oldWarning && oldWarning.classList.contains("error-text")) oldWarning.remove();
+        input.classList.remove("invalid-input");
+        return true; 
+    }
+    
+    let val = parseInt(input.value);
+    let warning = input.nextElementSibling;
+
+    // remove old warning instantly
+    if (warning && warning.classList.contains("error-text")) warning.remove();
+    input.classList.remove("invalid-input");
+
+    if (isNaN(val) || val < min || val > max) {
+        let error = document.createElement("p");
+        error.className = "error-text";
+        error.innerText = `Marks should be between ${min} and ${max}`;
+        input.after(error);
+        input.classList.add("invalid-input");
+        return false;
+    }
+    return true;
+}
+
+document.addEventListener("change", function(e) {
+    if (e.target.tagName === "SELECT" && e.target.classList.contains("invalid-input")) {
+        e.target.classList.remove("invalid-input");
+        let warning = e.target.nextElementSibling;
+        if (warning && warning.classList.contains("error-text")) warning.remove();
+    }
+});
+
+//Submit Form
+function submitForm() {
+    const resultElement = document.getElementById("result");
+    resultElement.innerText = "";
+    resultElement.classList.remove("submit-error");
+
+    let valid = true;
+    const category = document.getElementById("category")?.value || "";
+    const board = document.getElementById("board")?.value || "";
+    const puStream = document.getElementById("puStream")?.value;
+    const scienceCycle = document.getElementById("scienceCycle")?.value;
+    const commerceCycle = document.getElementById("commerceCycle")?.value;
+
+    
+    if (category === "10th") {
+        // --- 10th Standard Validation ---
+        document.querySelectorAll('#questionBox input[type=number]').forEach(input => {
+            let min = (board === "State") ? 35 : 33;
+            if (!liveValidate(input, min, 100, false)) valid = false; // Not optional
+        });
+
+        // Favorite Subject validation (10th)
+        const fav = document.getElementById("FavoriteSubject");
+        if (fav && !fav.value) {
+            fav.classList.add("invalid-input");
+            let old = fav.nextElementSibling;
+            if (!old || !old.classList.contains("error-text")) {
+                let warning = document.createElement("p");
+                warning.className = "error-text";
+                warning.innerText = "Please select your favorite subject.";
+                fav.after(warning);
+            }
+            valid = false;
+        } else if (fav) {
+            fav.classList.remove("invalid-input");
+            let old = fav.nextElementSibling;
+            if (old && old.classList.contains("error-text")) old.remove();
+        }
+
+    } 
+    
+    else if (category === "PU") {
+        // --- PU (12th) Validation ---
+
+        // 1. Validate all marks
+        const visibleInputs = document.querySelectorAll('#questionBox input[type=number]');
+        visibleInputs.forEach(input => {
+            // Check if input is visible
+            if(input.offsetParent !== null) {
+                let optional = input.id.toLowerCase().includes("secondlanguage");
+                if (!liveValidate(input, 33, 100, optional)) valid = false;
+            }
+        });
+
+        // 2. Validate skills (if they exist)
+        // 
+        // ----------------- THE FIX IS HERE -----------------
+        // Skills only exist for PCMC, so we ONLY validate them for PCMC.
+        // The old code (scienceCycle === "PCMC" || scienceCycle === "PCM") was wrong.
+        //
+        // 2. Logic Split by Stream
+        if (puStream === "Science") {
+            const scienceCycle = document.getElementById("scienceCycle")?.value;
+            
+            // PCMC Skills Check
+            if (scienceCycle === "PCMC") {
+                const skills = ["ProblemSolving", "Communication", "Teamwork_and_Leadership", "Creativity", "CriticalThinking"];
+                skills.forEach(skill => {
+                    const value = document.getElementById(skill)?.value;
+                    if (!value) {
+                        const error = document.getElementById(`${skill}_error`);
+                        if (error) error.classList.remove("hidden");
+                        valid = false;
+                    }
+                });
+            }
+
+            // Dropdown Validation for Science
+            if (scienceCycle === "PCMB" || scienceCycle === "PCM" || scienceCycle === "PCB") {
+                // Validate Main Activity
+                const careerField = document.getElementById("InterestingCareerActivity");
+                if (careerField && !careerField.value) {
+                    careerField.classList.add("invalid-input");
+                    valid = false;
+                }
+                
+                // Validate Specific Field
+                const act = document.getElementById("CareerInterest");
+                if (act && !act.value) {
+                    act.classList.add("invalid-input");
+                    valid = false;
+                }
+            }
+            // PCMC Dropdown check
+            else if (scienceCycle === "PCMC") {
+                 const act = document.getElementById("CareerInterest");
+                 if (act && !act.value) {
+                    act.classList.add("invalid-input");
+                    valid = false;
+                }
+            }
+
+        }    
+
+        else if (puStream === "Commerce") {
+            // Dropdown Validation for Commerce
+            // Only checks 'CareerInterest' because Commerce only has that one.
+            const act = document.getElementById("CareerInterest");
+            if (act && !act.value) {
+                act.classList.add("invalid-input");
+                valid = false;
+            }
+        }
+            // 1. ARTS LOGIC (Local)
+        else if (puStream === "Arts/Humanities") {
+            const artsResult = calculateArtsResult();
+            if (artsResult.error) {
+                resultElement.classList.add("submit-error");
+                resultElement.innerText = artsResult.error;
+                return;
+            }
+            resultElement.innerHTML = `
+                <div class="p-4 border rounded-lg bg-green-100 text-left">
+                    <p class="font-semibold mb-2 text-green-800">Recommendation:</p>
+                    <p><b>Recommended Degree:</b> ${artsResult.degree}</p>
+                    <p><b>Entrance Exams:</b> ${artsResult.exams}</p>
+                    <p><b>Advice:</b> ${artsResult.skillAdvice}</p>
+                </div>`;
+            return;
+        }
+            // --- DIPLOMA LOGIC (LOCAL CALCULATION) ---
+        else if (puStream === "Diploma/Vocation") {
+            const diplomaResult = calculateDiplomaResult();
+            if (diplomaResult.error) {
+                resultElement.classList.add("submit-error");
+                resultElement.innerText = diplomaResult.error;
+                return;
+            }
+            resultElement.innerHTML = `
+                <div class="p-4 border rounded-lg bg-blue-50 text-left">
+                    <p class="font-semibold mb-2 text-blue-800 text-xl">Recommended Career Path</p>
+                    <p class="mt-2"><b>Recommended Degree:</b> ${diplomaResult.degree}</p>
+                    <p class="mt-1"><b>Lateral Entry Exams:</b> ${diplomaResult.exams}</p>
+                    <p class="mt-2 text-sm text-gray-700"><b> Advice:</b> ${diplomaResult.advice}</p>
+                </div>`;
+            return;
+        }
+    }
+
+    if (!valid) {
+        resultElement.classList.add("submit-error");
+        resultElement.innerText = "Please fix the highlighted fields before submitting.";
+        return;
+    }
+
+
+
+
+    // prepare formData
+    let formData = { category: category };
+
+    if (formData.category === "10th") {
+        formData.board = board;
+        
+        let subjects = (board === "CBSE" || board === "ICSE") 
+            ? ["English","SecondLanguage","Maths","Science","SocialScience"] 
+            : ["Kannada","English","Hindi","Science","SocialScience","Maths"];
+
+        subjects.forEach(subject => {
+            let id = `marks-${subject.toLowerCase().replace(/\s/g,'')}`;
+            formData[subject] = document.getElementById(id).value;
+        });
+        
+        // FIX for BUG 8: Send "FavoriteSubject" (singular)
+        formData.FavoriteSubject = document.getElementById("FavoriteSubject").value;
+    } 
+    
+    else if (category === "PU") {
+        formData.Stream = puStream;
+        
+        // Determine Cycle based on Stream
+        if (puStream === "Science") {
+            formData.Cycle = document.getElementById("scienceCycle")?.value;
+        } else if (puStream === "Commerce") {
+            formData.Cycle = document.getElementById("commerceCycle")?.value;
+        }
+
+
+
+
+        // PCMB (Science)
+        if (formData.Cycle === "PCMB") {
+            formData.Physics = document.getElementById("marks-physics")?.value;
+            formData.Chemistry = document.getElementById("marks-chemistry")?.value;
+            formData.Mathematics = document.getElementById("marks-mathematics")?.value;
+            formData.Biology = document.getElementById("marks-biology")?.value;
+            formData.English = document.getElementById("marks-english")?.value;
+            formData.InterestedField = document.getElementById("CareerInterest")?.value;
+        } 
+
+        else if (formData.Cycle === "PCM") {
+            formData.Physics = document.getElementById("marks-physics")?.value;
+            formData.Chemistry = document.getElementById("marks-chemistry")?.value;
+            formData.Mathematics = document.getElementById("marks-mathematics")?.value;
+            formData.English = document.getElementById("marks-english")?.value;
+            formData.InterestedField = document.getElementById("CareerInterest")?.value;
+        }
+
+        else if (formData.Cycle === "PCB") {
+            formData.Physics = document.getElementById("marks-physics")?.value;
+            formData.Chemistry = document.getElementById("marks-chemistry")?.value;
+            formData.Biology = document.getElementById("marks-biology")?.value;
+            formData.English = document.getElementById("marks-english")?.value;
+            formData.InterestedField = document.getElementById("CareerInterest")?.value;
+        }
+
+        else if (formData.Cycle === "PCMC") {
+            document.querySelectorAll('#pcmbSubjectsBox input[type=number]').forEach(input => {
+                if (!input.id.includes("secondlanguage")) {
+                    formData[input.id.replace("marks-", "")] = input.value;
+                }
+            });
+            formData.CareerInterest = document.getElementById("CareerInterest")?.value;
+        }
+ 
+        else if (puStream === "Commerce") {
+            document.querySelectorAll('#commerceSubjectsBox input[type=number]').forEach(input => {
+                if (!input.id.includes("secondlanguage")) {
+                    // Handle special naming if needed, e.g. Maths -> Mathematics
+                    let key = input.id.replace("marks-", "");
+                    if(key === "maths") key = "mathematics";
+                    formData[key] = input.value || 33;
+                }
+            });
+            formData.CareerInterest = document.getElementById("CareerInterest")?.value;
+        }        
+    }
+
+        //degrees.........
+    else if (formData.category === "Degree") {
+        formData.Percentage_12th = document.getElementById("percentage12")?.value || "";
+        formData.Stream_12th = document.getElementById("stream12")?.value || "";
+        formData.UG_CGPA = document.getElementById("ugcgpa")?.value || "";
+        formData.Masters_Completed = document.getElementById("mastersCompleted")?.value || "No";
+        formData.PG_CGPA = document.getElementById("pgcgpa")?.value || "Not Applicable";
+        formData.Interest_Area = document.getElementById("interestArea")?.value || "";
+        formData.Skills = document.getElementById("skills")?.value || "";
+        formData.Course_Chosen_After12th = document.getElementById("courseAfter12")?.value || "";
+        formData.Career_Goal = document.getElementById("careerGoal")?.value || "";
+        formData.Government_Exams_List = document.getElementById("govExams")?.value || "";
+    }
+
+    // Unemployed (simple: only resume name for now)
+    else if (formData.category === "Unemployed") {
+        const resume = document.getElementById("resume")?.files?.[0];
+        formData.resume = resume ? resume.name : "";
+    }
+
+/* DEGREE FORM */
+  if (cat === "Degree") {
+    fields.innerHTML = `
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block font-semibold mb-1">Percentage (12th)</label>
+          <input name="Percentage_12th" id="percentage12"
+            class="w-full p-3 border rounded-lg" placeholder="e.g. 80" />
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Stream (12th)</label>
+          <select name="Stream_12th" id="stream12"
+            class="w-full p-3 border rounded-lg">
+            <option value="" disabled selected>-- Choose --</option>
+            <option value="Science">Science</option>
+            <option value="Commerce">Commerce</option>
+            <option value="Arts">Arts</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mt-3">
+        <div>
+          <label class="block font-semibold mb-1">UG CGPA / Percentage</label>
+          <input name="UG_CGPA" id="ugcgpa" class="w-full p-3 border rounded-lg"
+            placeholder="e.g. 8.2 or 72%" />
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Masters Completed?</label>
+          <select name="Masters_Completed" id="mastersCompleted"
+            class="w-full p-3 border rounded-lg">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">PG CGPA (if any)</label>
+        <input name="PG_CGPA" id="pgcgpa" class="w-full p-3 border rounded-lg"
+          placeholder="e.g. 8.1 or Not Applicable" />
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">Interest Area</label>
+        <input name="Interest_Area" id="interestArea"
+          class="w-full p-3 border rounded-lg" placeholder="e.g. Software Development" />
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">Skills (semicolon separated)</label>
+        <input name="Skills" id="skills"
+          class="w-full p-3 border rounded-lg"
+          placeholder="e.g. Programming; Analytical Thinking" />
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">Course Chosen After 12th</label>
+        <input name="Course_Chosen_After12th" id="courseAfter12"
+          class="w-full p-3 border rounded-lg" placeholder="e.g. B.Tech CSE" />
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">Career Goal / Desired Role</label>
+        <input name="Career_Goal" id="careerGoal"
+          class="w-full p-3 border rounded-lg" placeholder="e.g. Software Engineer" />
+      </div>
+
+      <div class="mt-3">
+        <label class="block font-semibold mb-1">Government Exams / Notes</label>
+        <input name="Government_Exams_List" id="govExams"
+          class="w-full p-3 border rounded-lg" placeholder="e.g. CET, JEE" />
+      </div>
+
+      <!-- Resume upload not needed for Degree; kept only for Unemployed category -->
+    `;
+  }
+  
+    // Set URL
+    let url = "";
+    if (formData.category === "10th") {
+        url = "/predict/";
+    } 
+    else if (formData.category === "PU") {
+        //Science Fields...
+        if (formData.Cycle === "PCMB") url = "/puc_predict/";
+        else if (formData.Cycle === "PCMC") url = "/puc_predict_pcmc/";
+        else if (formData.Cycle === "PCM") url = "/puc_predict_pcm/";
+        else if (formData.Cycle === "PCB") url = "/puc_predict_pcb/";
+        else if (puStream === "Commerce") {
+             // Map commerce cycles
+             if (formData.Cycle === "EBACs") url = "/puc_predict_ebacs/";
+             else if (formData.Cycle === "EBAG") url = "/puc_predict_ebag/";
+             else if (formData.Cycle === "EBAH") url = "/puc_predict_ebah/";
+             else if (formData.Cycle === "EBAM") url = "/puc_predict_ebam/";
+             else if (formData.Cycle === "EBAS") url = "/puc_predict_ebas/";
+        }
+    } 
+    else if (formData.category === "Degree") {
+        url = "/degree_predict/";
+    }
+    else if (formData.category === "Unemployed") {
+        url = "/resume_predict/";
+    }
+    else {
+        console.log("No URL for this category yet.");
+        return;
+    }
+
+
+    if (!url) {
+        resultElement.classList.add("submit-error");
+        resultElement.innerText = "Could not determine submission URL. Please check stream/cycle.";
+        return;
+    }
+
+    // fetch
+    fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(formData)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+        // PCMB → backend returns: { "Recommended Degree": "...", "Suitable Exam": "..." }
+        if (data["Recommended Degree"] && data["Suitable Exam"]) {
+            resultElement.innerHTML = `
+                <div class="p-4 border rounded-lg bg-green-100 text-left">
+                    <p class="font-semibold mb-2 text-green-800">Recommendation:</p>
+                    <p><b>Career Path:</b> ${data["Recommended Degree"]}</p>
+                    <p><b>Suitable Exam:</b> ${data["Suitable Exam"]}</p>
+                </div>`;
+            return;
+        }
+
+        // Commerce / PCMC → backend returns: { recommendation: { key: value } }
+        // THIS WILL NOW ALSO CATCH THE PCM RESPONSE
+        if (data.recommendation && typeof data.recommendation === "object") {
+            let html = `
+                <div class="p-4 border rounded-lg bg-green-100 text-left">
+                <p class="font-semibold mb-2 text-green-800">Recommendation:</p>`;
+            for (const [key, value] of Object.entries(data.recommendation)) {
+                html += `<p><b>${key.replace(/_/g, ' ')}:</b> ${value}</p>`;
+            }
+            html += `</div>`;
+            resultElement.innerHTML = html;
+            return;
+        }
+
+        // 10th std → backend returns: { recommendation: "..." }
+        if (data.recommendation && typeof data.recommendation === "string") {
+            resultElement.innerHTML = `
+                <div class="p-4 border rounded-lg bg-green-100 text-left">
+                    <p class="font-semibold mb-2 text-green-800">Recommendation:</p>
+                    <p>${data.recommendation}</p>
+                </div>`;
+            return;
+        }
+
+        // If backend returned error
+        if (data.error) {
+            resultElement.classList.add("submit-error");
+            resultElement.innerText = "Error: " + data.error;
+            return;
+        }
+
+        // fallback
+        resultElement.classList.add("submit-error");
+        resultElement.innerText = "Unexpected error. Try again.";
+        })
+
+        .catch(e => {
+            console.error(e);
+            resultElement.classList.add("submit-error");
+            resultElement.innerText = "Something went wrong. Try again.";
+        });
+}
+
+document.addEventListener("input", e => { // Also check on input for text fields
+  if (e.target.classList.contains("invalid-input") && e.target.value.trim() !== "") {
+    e.target.classList.remove("invalid-input");
+    let warning = e.target.nextElementSibling;
+    if (warning && warning.classList.contains("error-text")) warning.remove();
+  }
+});
+
+// skill selection color highlight + hide red warning instantly
+function selectSkill(skillId, value) {
+  const buttons = document.querySelectorAll('#' + skillId + '_buttons button');
+  buttons.forEach(btn => btn.classList.remove('bg-blue-500', 'text-white'));
+  buttons[value - 1].classList.add('bg-blue-500', 'text-white');
+
+  // set the hidden input value
+  document.getElementById(skillId).value = value;
+
+  // instantly hide the red warning if shown
+  const error = document.getElementById(`${skillId}_error`);
+  if (error) error.classList.add("hidden");
+}
+
+// Added missing helpers functions
+function moveNext(event, index) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        const inputs = document.querySelectorAll('#questionBox input');
+        if (index + 1 < inputs.length) {
+            inputs[index + 1].focus();
+        }
+    }
+}
+
+// get cookie
+function getCookie(name){
+    let cookieValue=null;
+    if(document.cookie && document.cookie!==""){
+        document.cookie.split(";").forEach(c=>{
+            if(c.trim().startsWith(name+"=")) cookieValue=decodeURIComponent(c.trim().substring(name.length+1));
+        });
+    }
+    return cookieValue;
+}
+
+document.addEventListener("change", e => {
+  if (e.target.classList.contains("invalid-input") && e.target.value.trim() !== "") {
+    e.target.classList.remove("invalid-input");
+    let warning = e.target.nextElementSibling;
+    if (warning && warning.classList.contains("error-text")) warning.remove();
+  }
+});
+</script>
+</body>
+</html>
